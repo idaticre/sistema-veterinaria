@@ -1,5 +1,3 @@
-USE vet_manada_woof;
-
 
 DROP PROCEDURE IF EXISTS gestionar_rol_usuario;
 DELIMITER $$
@@ -4958,8 +4956,6 @@ DELIMITER ;
 -- ============================================================
 -- PROCEDIMIENTOS DEL MODULO CAJA DIARIA (archivo complementario)
 -- ============================================================
-
-USE vet_manada_woof;
 
 -- Abrir la caja del día. Si existe un cierre anterior,
 -- el saldo de apertura debe coincidir con el efectivo contado.

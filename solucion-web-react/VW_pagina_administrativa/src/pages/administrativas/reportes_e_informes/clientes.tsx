@@ -596,11 +596,11 @@ const GestionarColaboradores: React.FC = () => {
             <Br_administrativa onMinimizeChange={setMinimizado}/>
             <main className={minimizado ? "minimize" : ""}>
                 <div className='Reporte'>
-                    <section id="cuerpo">
+                    <section className="reportes-seccion">
                         <div className="diva2">
                             <h3>Cómo generar un reporte</h3>
                             <ol>
-                                <li>Seleccione un cliente (si quiere incluir sus mascotas en el reporte, de click en la casilla)</li>
+                                <li>Seleccione una opción (si quiere incluir otros datos, dé click a la casilla)</li>
                                 <li>De click en el botón "Cargar datos". Si los datos fueron cargados exitosamente, el sistema se lo hará saber</li>
                                 <li>De click en generar PDF. Una ventana nueva se abrirá</li>
                                 <li>De click al botón de descargar en la esquina superior derecha para descargar el PDF</li>
@@ -609,6 +609,7 @@ const GestionarColaboradores: React.FC = () => {
                         <div className="reportes-fila">
                             {/* ===== REPORTE DE CLIENTES (sin cambios) ===== */}
                             <div className="diva">
+                                <h3 className="titulo-reporte">Reporte de clientes</h3>   {/* nuevo */}
                                 <div className="selecciones">
                                     <select className="combobo" value={clienteSeleccionado ?? ""} onChange={(cliente) => {const val = cliente.target.value; setClienteSeleccionado(val ? Number(val) : null);}}>
                                         <option value="">Seleccione un cliente</option>

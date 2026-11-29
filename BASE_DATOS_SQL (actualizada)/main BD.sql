@@ -1752,8 +1752,6 @@ select * from comprobantes;
 -- productos, servicios y agenda ya estén creadas.
 -- ============================================================
 
-USE vet_manada_woof;
-
 CREATE TABLE IF NOT EXISTS caja_diaria (
     id BIGINT NOT NULL AUTO_INCREMENT,
     fecha DATE NOT NULL,

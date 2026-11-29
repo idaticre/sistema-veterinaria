@@ -28,17 +28,16 @@ const soles = (n: number) =>
 
 const COLORS = ['#f79f4e', '#b34d16', '#9b7200', '#f1c461', '#6b8e23', '#4a90a4'];
 
-// ---------------------------------------------------------------------
-// Categorías de inventario
-// El backend todavía no guarda la categoría del producto, así que se infiere
-// por palabras clave (misma lógica que productosService.ts de la página comercial).
-// Cuando exista una columna "categoria" en la BD, reemplazar esta función.
-// ---------------------------------------------------------------------
 const CATEGORIAS = [
-    "Alimento", "Juguetes", "Ropa y accesorios", "Medicinas", "Aseo", "Transporte", "Camas",
+    { id: 1, nombre: "Alimento",           color: '#f79f4e' },
+    { id: 2, nombre: "Juguetes",           color: '#b34d16' },
+    { id: 3, nombre: "Ropa y accesorios",  color: '#9b7200' },
+    { id: 4, nombre: "Medicinas",          color: '#f1c461' },
+    { id: 5, nombre: "Aseo e higiene",     color: '#6b8e23' },
+    { id: 6, nombre: "Transporte y camas", color: '#4a90a4' },
 ];
-const COLORES_CATEGORIA = ['#f79f4e', '#b34d16', '#9b7200', '#f1c461', '#6b8e23', '#4a90a4', '#8e5a9b'];
 const COLOR_DESACTIVADO = '#9e9e9e';
+const COLOR_SIN_CATEGORIA = '#c9b8a8';
 
 function inferirCategoria(p: Productos): string {
     const t = `${p.nombre ?? ""} ${p.descripcion ?? ""} ${p.marca ?? ""}`.toLowerCase();
@@ -177,21 +176,24 @@ function Admin_index() {
         const activos = productos.filter(p => p.activo);
         const desactivados = total - activos.length;
 
-        const conteo: Record<string, number> = {};
+        // Activos agrupados por categoriaId
+        const conteo: Record<number, number> = {};
+        let sinCategoria = 0;
         activos.forEach(p => {
-            const cat = inferirCategoria(p);
-            conteo[cat] = (conteo[cat] || 0) + 1;
+            if (p.categoriaId && CATEGORIAS.some(c => c.id === p.categoriaId)) {
+                conteo[p.categoriaId] = (conteo[p.categoriaId] || 0) + 1;
+            } else {
+                sinCategoria++;
+            }
         });
 
-        // Orden y color estables por categoría
         const data: { nombre: string; cantidad: number; color: string }[] = CATEGORIAS
-            .filter(c => conteo[c])
-            .map(c => ({
-                nombre: c,
-                cantidad: conteo[c],
-                color: COLORES_CATEGORIA[CATEGORIAS.indexOf(c)],
-            }));
+            .filter(c => conteo[c.id])
+            .map(c => ({ nombre: c.nombre, cantidad: conteo[c.id], color: c.color }));
 
+        if (sinCategoria > 0) {
+            data.push({ nombre: "Sin categoría", cantidad: sinCategoria, color: COLOR_SIN_CATEGORIA });
+        }
         if (desactivados > 0) {
             data.push({ nombre: "Desactivados", cantidad: desactivados, color: COLOR_DESACTIVADO });
         }

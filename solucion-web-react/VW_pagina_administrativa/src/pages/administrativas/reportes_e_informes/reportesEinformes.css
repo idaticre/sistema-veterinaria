@@ -1,77 +1,140 @@
-/*main {                      recuerda que todos los estilos se comparten porfavor use una clase personalizada
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}*/
+/* Los estilos de este proyecto son globales: aquí solo se usan clases propias
+   (nada de #cuerpo, que ya lo usa la barra administrativa) */
 
-#cuerpo {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
+.Reporte {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 1.5rem 2rem;
 }
 
-.combobo {margin: 10px;}
-.checkbobo {margin: 10px;}
-
-.diva {
+.reportes-seccion {
     display: flex;
     flex-direction: column;
-
-    justify-content: center;
     align-items: center;
-
-    background-color: #ffffff;
-    padding: 10px;
-
-    border-radius: 10px;
+    gap: 20px;
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
 }
 
+/* ===== Instrucciones ===== */
 .diva2 {
-    display: flex;
-    flex-direction: column;
-
-    justify-content: center;
-    align-items: center;
-
+    width: 100%;
+    box-sizing: border-box;
     background-color: #ffffff;
     padding: 20px 30px;
-
     border-radius: 10px;
-    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
-.botones-pdf button {margin: 10px;}
+.diva2 h3 {
+    margin: 0 0 8px 0;
+    color: #b34d16;
+}
 
-.amarillo {background-color: #ff9900;}
-.verde {background-color: #28a745;}
+.diva2 ol {
+    margin: 0;
+    padding-left: 1.2rem;
+    line-height: 1.6;
+}
 
-/* ===== Reportes: fila con clientes + ventas ===== */
+/* ===== Fila de tarjetas de reportes ===== */
 .reportes-fila {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 20px;
+    width: 100%;
 }
 
-.diva-ventas {
-    padding: 10px 20px;
+.diva {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    background-color: #ffffff;
+    padding: 20px 24px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.reportes-fila .diva {
+    flex: 1 1 320px;
+    max-width: 520px;
 }
 
 .titulo-reporte {
-    margin: 6px 0;
+    margin: 0 0 4px 0;
+    color: #b34d16;
+}
+
+.selecciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+}
+
+.combobo {
+    padding: 7px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 0.9rem;
+}
+
+.checkbobo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.9rem;
+    cursor: pointer;
 }
 
 .fechas-ventas {
-    display: flex;
-    gap: 10px;
+    gap: 12px;
 }
 
 .label-fecha {
     display: flex;
     flex-direction: column;
+    gap: 4px;
     font-size: 0.85rem;
-    margin: 6px;
 }
+
+.label-fecha input {
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+/* ===== Botones ===== */
+.botones-pdf {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.botones-pdf button {
+    padding: 8px 18px;
+    border: none;
+    border-radius: 6px;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+}
+
+.botones-pdf button:hover:not(:disabled) { opacity: 0.88; }
+
+.botones-pdf button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.amarillo { background-color: #ff9900; }
+.verde    { background-color: #28a745; }
