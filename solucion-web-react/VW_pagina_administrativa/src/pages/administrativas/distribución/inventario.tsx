@@ -6,8 +6,6 @@ import IST from '../../../components/proteccion/IST';
 import "./inventario.css";
 import Swal from "sweetalert2";
 
-
-
 const CATEGORIAS = [
     { id: 1, nombre: "Alimento" },
     { id: 2, nombre: "Juguetes" },

@@ -2,7 +2,7 @@ import { useRef, useState, useEffect } from "react";
 import "./br_administrativa.css" 
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
-type MenuKey = "cliente" | "mascotas" | "distribucion" | "venta" | "informe" | "administracion" | "seguridad" | "agenda" | null;
+type MenuKey = "cliente" | "mascotas" | "distribucion" | "venta" | "administracion" | "seguridad" | "agenda" | null;
 
 interface BrProps {
   onMinimizeChange?: (minimizado: boolean) => void;
@@ -25,7 +25,6 @@ function Br_administrativa({ onMinimizeChange }: BrProps) {
     const mascotasRef = useRef<HTMLUListElement | null>(null);
     const distribRef = useRef<HTMLUListElement | null>(null);
     const ventaRef = useRef<HTMLUListElement | null>(null);
-    const informRef = useRef<HTMLUListElement | null>(null);
     const adminRef = useRef<HTMLUListElement | null>(null);
     const seguridadRef = useRef<HTMLUListElement | null>(null);
     const agendaRef = useRef<HTMLUListElement | null>(null);
@@ -61,7 +60,6 @@ function Br_administrativa({ onMinimizeChange }: BrProps) {
             mascotas: mascotasRef,
             distribucion: distribRef,
             venta: ventaRef,
-            informe: informRef,
             administracion: adminRef,
             seguridad: seguridadRef,
             agenda: agendaRef,
@@ -178,23 +176,14 @@ function Br_administrativa({ onMinimizeChange }: BrProps) {
                                     {/*<li><Link to="/administracion/mascotas/especies" className="sub_opcion">Notas de credito</Link></li>*/}
                                 </ul>
                             </li>
-                            <li className={`opcion opcion_desplegable ${openMenu === "informe"?"toggle_submenu":""}`} 
-                                onClick={() => toggleMenu("informe")}
-                            >
-                                <Link to="" className="enlace_opcion"> 
-                                    <i className="fa-solid fa-file"></i>
-                                    <span>Reportes e Informes</span>
-                                    <i className={`fa-solid ${openMenu === "informe" ? "fa-chevron-up" : "fa-chevron-down"}`}></i>
-                                </Link>
-                                <ul ref={informRef} className="submenu">
-                                    {/*<li><Link to="" className="sub_opcion">Ventas</Link></li>*/}
-                                    {/*<li><Link to="" className="sub_opcion">Financieros</Link></li>*/}
-                                    {/*<li><Link to="" className="sub_opcion">Inventarios</Link></li>*/}
-                                    <li><Link to="/administracion/reportes_e_informes/clientes" className="sub_opcion">Clientes</Link></li>
-                                    {/*<li><Link to="" className="sub_opcion">Proveedores</Link></li>*/}
-                                    {/*<li><Link to="" className="sub_opcion">Caja general</Link></li>*/}
-                                </ul>
-                            </li>
+                            {RolesPermitidos("ADMINISTRADOR GENERAL") && (
+                                <li className="opcion opcion_simple">
+                                    <Link to="/administracion/reportes_e_informes/clientes" className="enlace_opcion">
+                                        <i className="fa-solid fa-file"></i>
+                                        <span>Reportes e Informes</span>
+                                    </Link>
+                                </li>
+                            )}
                             {RolesPermitidos("ADMINISTRADOR GENERAL") && (
                                 <li className={`opcion opcion_desplegable ${openMenu === "administracion"?"toggle_submenu":""}`} 
                                     onClick={() => toggleMenu("administracion")}
