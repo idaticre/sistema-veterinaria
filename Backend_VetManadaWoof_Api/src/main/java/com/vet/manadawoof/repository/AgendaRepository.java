@@ -1,6 +1,8 @@
 package com.vet.manadawoof.repository;
 
 import com.vet.manadawoof.entity.AgendaEntity;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -17,6 +19,10 @@ public interface AgendaRepository
         extends JpaRepository<AgendaEntity, Long> {
 
     Optional<AgendaEntity> findByCodigo(String codigo);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM AgendaEntity a WHERE a.id = :id")
+    Optional<AgendaEntity> findByIdForUpdate(@Param("id") Long id);
 
     List<AgendaEntity> findByCliente_Id(Long idCliente);
 

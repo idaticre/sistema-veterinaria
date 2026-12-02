@@ -250,13 +250,13 @@ const eliminarServicio = (index: number) => {
 const total = subtotalServicios;    // Σ líneas con IGV = monto final
 const totalGravada = total / 1.18;  // base imponible (sin IGV)
 const igv = totalGravada * 0.18;    // IGV (18%)
+const montoPendiente = Math.max(0, total - totalAnticipio);
 
   // 🔥 GUARDAR
   // 🛠 CORREGIDO: también apuntaba a Render con fetch() directo.
   const guardarComprobante = async () => {
   try {
 
-const montoPendiente = Math.max(0, total - totalAnticipio);
 const montoRecibido = Number(montoPagado || montoPendiente);
 if (registrarPagoEnCaja && !medioPagoId) {
   Swal.fire("Seleccione el medio de pago", "Elija efectivo, Yape, Plin, transferencia u otro medio registrado.", "warning");

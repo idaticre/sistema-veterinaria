@@ -40,6 +40,9 @@ public class AgendaServiceImpl implements AgendaService {
 @Transactional
 public AgendaResponseDTO crear(AgendaRequestDTO dto) {
 
+    // Un abono solo se modifica cuando se registra un pago real en Caja.
+    dto.setAbonoInicial(BigDecimal.ZERO);
+
     // 1. Validar colaborador ocupado
     if (dto.getIdColaborador() != null) {
 
@@ -69,6 +72,14 @@ public AgendaResponseDTO crear(AgendaRequestDTO dto) {
     @Override
     @Transactional
     public AgendaResponseDTO actualizar(AgendaRequestDTO dto) {
+
+        if (dto.getId() == null) {
+            return AgendaResponseDTO.builder().mensaje("ERROR: Debe indicar la cita que desea actualizar.").build();
+        }
+        agendaRepository.findById(dto.getId()).ifPresentOrElse(
+                agenda -> dto.setAbonoInicial(agenda.getAbonoInicial() == null ? BigDecimal.ZERO : agenda.getAbonoInicial()),
+                () -> { throw new IllegalArgumentException("La cita seleccionada no existe."); }
+        );
 
         // 🆕 Misma validación de sala al editar/reprogramar una cita
         AgendaResponseDTO errorSala = validarSala(dto);

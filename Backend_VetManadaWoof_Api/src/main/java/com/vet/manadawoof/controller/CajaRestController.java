@@ -3,6 +3,7 @@ package com.vet.manadawoof.controller;
 import com.vet.manadawoof.dtos.request.CajaAbrirRequestDTO;
 import com.vet.manadawoof.dtos.request.CajaCierreRequestDTO;
 import com.vet.manadawoof.dtos.request.CajaMovimientoRequestDTO;
+import com.vet.manadawoof.dtos.request.CajaPagoCitaRequestDTO;
 import com.vet.manadawoof.dtos.response.CajaEstadoResponseDTO;
 import com.vet.manadawoof.dtos.response.CajaArchivoResponseDTO;
 import com.vet.manadawoof.dtos.response.CajaMovimientoResponseDTO;
@@ -46,6 +47,12 @@ public class CajaRestController {
             @RequestPart(value = "comprobante", required = false) MultipartFile comprobante) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(cajaService.registrarMovimiento(request, comprobante));
+    }
+
+    @PostMapping("/pagos-cita")
+    public ResponseEntity<CajaMovimientoResponseDTO> registrarPagoCita(
+            @jakarta.validation.Valid @RequestBody CajaPagoCitaRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(cajaService.registrarPagoCita(request));
     }
 
     @GetMapping("/movimientos")

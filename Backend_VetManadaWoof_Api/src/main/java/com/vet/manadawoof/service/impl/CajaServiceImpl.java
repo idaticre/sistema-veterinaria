@@ -3,6 +3,7 @@ package com.vet.manadawoof.service.impl;
 import com.vet.manadawoof.dtos.request.CajaAbrirRequestDTO;
 import com.vet.manadawoof.dtos.request.CajaCierreRequestDTO;
 import com.vet.manadawoof.dtos.request.CajaMovimientoRequestDTO;
+import com.vet.manadawoof.dtos.request.CajaPagoCitaRequestDTO;
 import com.vet.manadawoof.dtos.response.CajaEstadoResponseDTO;
 import com.vet.manadawoof.dtos.response.CajaArchivoResponseDTO;
 import com.vet.manadawoof.dtos.response.CajaMovimientoResponseDTO;
@@ -21,6 +22,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -31,9 +33,11 @@ public class CajaServiceImpl implements CajaService {
 
     private static final BigDecimal CERO = BigDecimal.ZERO.setScale(2);
     private static final ZoneId ZONA_LOCAL = ZoneId.of("America/Lima");
+    private static final LocalTime HORA_CIERRE_AUTOMATICO = LocalTime.of(23, 59);
 
     private final CajaDiariaRepository cajaDiariaRepository;
     private final CajaMovimientoRepository cajaMovimientoRepository;
+    private final AgendaPagoRepository agendaPagoRepository;
     private final CajaComprobanteRepository cajaComprobanteRepository;
     private final CajaCierreRepository cajaCierreRepository;
     private final UsuarioRepository usuarioRepository;
@@ -72,7 +76,9 @@ public class CajaServiceImpl implements CajaService {
     @Override
     @Transactional
     public CajaEstadoResponseDTO abrirCaja(CajaAbrirRequestDTO request) {
-        LocalDate hoy = LocalDate.now(ZONA_LOCAL);
+        LocalDateTime instante = LocalDateTime.now(ZONA_LOCAL);
+        cerrarCajasVencidas(instante);
+        LocalDate hoy = instante.toLocalDate();
         Optional<CajaDiariaEntity> existente = cajaDiariaRepository.findByFechaForUpdate(hoy);
         if (existente.isPresent()) {
             if ("CERRADA".equals(existente.get().getEstado())) {
@@ -135,10 +141,9 @@ public class CajaServiceImpl implements CajaService {
                 .orElseThrow(() -> new IllegalArgumentException("El servicio seleccionado no existe."));
         AgendaEntity agenda = request.getAgendaId() == null ? null : agendaRepository.findById(request.getAgendaId())
                 .orElseThrow(() -> new IllegalArgumentException("La cita seleccionada no existe."));
-        if (agenda != null && cliente == null && "INGRESO".equals(tipo)) {
-            cliente = agenda.getCliente();
+        if (agenda != null && "INGRESO".equals(tipo)) {
+            throw new IllegalArgumentException("Los pagos vinculados a una cita se deben registrar desde Agenda para evitar duplicarlos.");
         }
-
         ProductoEntity producto = null;
         if (request.getProductoId() != null) {
             if (request.getCantidadProducto() == null || request.getCantidadProducto() <= 0) {
@@ -174,10 +179,6 @@ public class CajaServiceImpl implements CajaService {
             productoRepository.save(producto);
         }
 
-        if (agenda != null && "INGRESO".equals(tipo)) {
-            actualizarAbonoAgenda(agenda, request.getMonto());
-        }
-
         CajaMovimientoEntity movimiento = new CajaMovimientoEntity();
         movimiento.setCajaDiaria(dia);
         movimiento.setTipo(tipo);
@@ -198,6 +199,94 @@ public class CajaServiceImpl implements CajaService {
         CajaMovimientoEntity guardado = cajaMovimientoRepository.save(movimiento);
         guardarArchivoComprobante(guardado, comprobante);
         return mapearMovimiento(guardado);
+    }
+
+    @Override
+    @Transactional
+    public CajaMovimientoResponseDTO registrarPagoCita(CajaPagoCitaRequestDTO request) {
+        Objects.requireNonNull(request, "Debe enviar los datos del pago.");
+        String codigo = request.getCodigo() == null ? "" : request.getCodigo().trim().toUpperCase(Locale.ROOT);
+        if (codigo.isBlank() || codigo.length() > 16) {
+            throw new IllegalArgumentException("El código de confirmación del pago no es válido.");
+        }
+        if (request.getMonto() == null || request.getMonto().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("El monto recibido debe ser mayor que cero.");
+        }
+
+        AgendaPagoEntity pagoExistente = agendaPagoRepository.findByCodigo(codigo).orElse(null);
+        if (pagoExistente != null) {
+            return devolverMovimientoExistente(pagoExistente, request);
+        }
+
+        CajaDiariaEntity dia = obtenerCajaAbiertaConBloqueo();
+        AgendaEntity agenda = agendaRepository.findByIdForUpdate(request.getAgendaId())
+                .orElseThrow(() -> new IllegalArgumentException("La cita seleccionada no existe."));
+
+        // Revisa nuevamente luego de bloquear la cita: dos envíos simultáneos con
+        // el mismo código deben recuperar el mismo pago, no sumar dos veces.
+        pagoExistente = agendaPagoRepository.findByCodigo(codigo).orElse(null);
+        if (pagoExistente != null) {
+            return devolverMovimientoExistente(pagoExistente, request);
+        }
+
+        MedioPagoEntity medio = medioPagoRepository.findById(request.getMedioPagoId())
+                .orElseThrow(() -> new IllegalArgumentException("El método de pago seleccionado no existe."));
+        BigDecimal monto = request.getMonto().setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal abonado = agenda.getAbonoInicial() == null ? CERO : agenda.getAbonoInicial();
+        BigDecimal total = agenda.getTotalCita() == null ? CERO : agenda.getTotalCita();
+        if (total.signum() <= 0) {
+            throw new IllegalArgumentException("La cita no tiene un total registrado para calcular el saldo pendiente.");
+        }
+        if (abonado.add(monto).compareTo(total) > 0) {
+            BigDecimal saldo = total.subtract(abonado).max(BigDecimal.ZERO);
+            throw new IllegalArgumentException("El pago supera el saldo pendiente de la cita (S/ "
+                    + saldo.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + ").");
+        }
+
+        UsuarioEntity usuario = usuarioActual();
+        AgendaPagoEntity pago = new AgendaPagoEntity();
+        pago.setCodigo(codigo);
+        pago.setAgenda(agenda);
+        pago.setMedioPago(medio);
+        pago.setUsuario(usuario);
+        pago.setMonto(monto);
+        pago.setFechaPago(ahora());
+        pago.setObservaciones(texto(request.getObservaciones(), 128));
+        pago = agendaPagoRepository.saveAndFlush(pago);
+
+        agenda.setAbonoInicial(abonado.add(monto));
+        agendaRepository.save(agenda);
+
+        CajaMovimientoEntity movimiento = new CajaMovimientoEntity();
+        movimiento.setCajaDiaria(dia);
+        movimiento.setTipo("INGRESO");
+        movimiento.setConcepto("Pago de cita " + agenda.getCodigo());
+        movimiento.setMonto(monto);
+        movimiento.setMedioPago(medio);
+        movimiento.setUsuario(usuario);
+        movimiento.setCliente(agenda.getCliente());
+        movimiento.setClienteReferencia(nombreCliente(agenda.getCliente()));
+        movimiento.setAgenda(agenda);
+        movimiento.setServicioReferencia("Cita " + agenda.getCodigo());
+        movimiento.setOrigen("AGENDA_PAGO");
+        movimiento.setReferenciaId(pago.getId());
+        movimiento.setFechaHora(pago.getFechaPago());
+
+        return mapearMovimiento(cajaMovimientoRepository.saveAndFlush(movimiento));
+    }
+
+    private CajaMovimientoResponseDTO devolverMovimientoExistente(
+            AgendaPagoEntity pagoExistente,
+            CajaPagoCitaRequestDTO request) {
+        boolean mismoPago = pagoExistente.getAgenda().getId().equals(request.getAgendaId())
+                && pagoExistente.getMonto().compareTo(request.getMonto()) == 0
+                && pagoExistente.getMedioPago().getId().equals(request.getMedioPagoId());
+        if (!mismoPago) {
+            throw new IllegalArgumentException("El código de pago ya fue usado para otra operación. Recargue la cita e intente de nuevo.");
+        }
+        return cajaMovimientoRepository.findByOrigenAndReferenciaId("AGENDA_PAGO", pagoExistente.getId())
+                .map(this::mapearMovimiento)
+                .orElseThrow(() -> new IllegalStateException("El pago existe, pero falta su movimiento de Caja. Contacte al administrador antes de volver a registrarlo."));
     }
 
     @Override
@@ -232,6 +321,50 @@ public class CajaServiceImpl implements CajaService {
         dia.setEstado("CERRADA");
         cajaDiariaRepository.save(dia);
         return armarEstado(dia);
+    }
+
+    @Override
+    @Transactional
+    public int cerrarCajasVencidasAutomaticamente() {
+        return cerrarCajasVencidas(LocalDateTime.now(ZONA_LOCAL));
+    }
+
+    private int cerrarCajasVencidas(LocalDateTime instante) {
+        LocalDate hoy = instante.toLocalDate();
+        LocalTime hora = instante.toLocalTime();
+        List<CajaDiariaEntity> cajasAbiertas = cajaDiariaRepository
+                .findCajasAbiertasHastaFechaForUpdate(hoy);
+
+        int cerradas = 0;
+        for (CajaDiariaEntity dia : cajasAbiertas) {
+            boolean jornadaVencida = dia.getFecha().isBefore(hoy)
+                    || (dia.getFecha().isEqual(hoy) && !hora.isBefore(HORA_CIERRE_AUTOMATICO));
+            if (!jornadaVencida) {
+                continue;
+            }
+
+            if (cajaCierreRepository.findByCajaDiaria_Id(dia.getId()).isEmpty()) {
+                BigDecimal efectivoEsperado = calcularSaldoEfectivo(dia);
+                CajaCierreEntity cierre = new CajaCierreEntity();
+                cierre.setCajaDiaria(dia);
+                cierre.setSaldoEfectivoEsperado(efectivoEsperado);
+                // Se conserva el saldo esperado como referencia para el arrastre al día siguiente.
+                // Las observaciones aclaran que no se realizó un conteo físico.
+                cierre.setSaldoEfectivoContado(efectivoEsperado);
+                cierre.setDiferencia(CERO);
+                cierre.setObservaciones("Cierre automático del sistema para la jornada del "
+                        + dia.getFecha() + ". No se realizó conteo físico; el saldo contado es una referencia "
+                        + "calculada a partir de los movimientos registrados.");
+                cierre.setUsuarioCierre(null);
+                cierre.setFechaCierre(instante);
+                cajaCierreRepository.save(cierre);
+            }
+
+            dia.setEstado("CERRADA");
+            cajaDiariaRepository.save(dia);
+            cerradas++;
+        }
+        return cerradas;
     }
 
     @Override

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Br_administrativa from "../../../../components/barra_administrativa/Br_administrativa";
 import "./EditarCita.css";
 import IST from "../../../../components/proteccion/IST";
@@ -38,6 +38,11 @@ interface CitaBD {
 }
 
 interface EstadoAgenda {
+  id: number;
+  nombre: string;
+}
+
+interface MedioPago {
   id: number;
   nombre: string;
 }
@@ -95,6 +100,22 @@ interface ServicioBase {
 const ESTADOS_NO_EDITABLES = ["CANCELADA", "ATENDIDA"];
 const ID_MEDIO_SOLICITUD_DEFAULT = 4;
 
+const generarCodigoPago = () => {
+  const bytes = new Uint8Array(8);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+};
+
+const escaparHtml = (valor: string) => valor.replace(/[&<>"']/g, (caracter) => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  "\"": "&quot;",
+  "'": "&#39;",
+}[caracter] || caracter));
+
 const CLIENTES_SIMULADOS: EntityBase[] = [];
 const MASCOTAS_SIMULADAS: MascotaBase[] = [];
 const ESTADOS_AGENDA_SIMULADOS: EstadoAgenda[] = [];
@@ -127,6 +148,17 @@ const getDetallesMascotaCliente = (
 };
 
 function EditarCita() {
+
+  const [puedeRegistrarPagos] = useState(() => {
+    try {
+      const roles = JSON.parse(sessionStorage.getItem("roles") || "[]");
+      return Array.isArray(roles) && roles.some((rol) =>
+        ["ADMINISTRADOR GENERAL", "AUXILIAR CAJA"].includes(String(rol).toUpperCase()),
+      );
+    } catch {
+      return false;
+    }
+  });
 
   const location = useLocation();
   const params = new URLSearchParams(location.search);
@@ -163,6 +195,8 @@ function EditarCita() {
   const [estadosAgenda, setEstadosAgenda] = useState<EstadoAgenda[]>(
     ESTADOS_AGENDA_SIMULADOS,
   );
+  const [mediosPago, setMediosPago] = useState<MedioPago[]>([]);
+  const codigosPagoPendientes = useRef(new Map<number, string>());
 
   // 🚨 ESTADOS DE SERVICIOS DINÁMICOS
   const [serviciosRegistrados, setServiciosRegistrados] = useState<
@@ -565,6 +599,7 @@ const nuevoServicio: ServicioDetalle = {
         resEstados,
         resCitas,
         resServicios,
+        resMediosPago,
       ] = await Promise.all([
         IST.get("/clientes"),
         IST.get("/colaboradores"),
@@ -572,6 +607,7 @@ const nuevoServicio: ServicioDetalle = {
         IST.get("/estados-agenda"),
         IST.get("/agenda?page=0&size=100"),
         IST.get("/servicios"),
+        IST.get("/medios-pago"),
       ]);
 
       const listaClientes: EntityBase[] =
@@ -604,6 +640,11 @@ const nuevoServicio: ServicioDetalle = {
       }));
       setServiciosDisponibles(serviciosParseados);
 
+      const mediosData = Array.isArray(resMediosPago.data)
+        ? resMediosPago.data
+        : resMediosPago.data?.data;
+      setMediosPago(Array.isArray(mediosData) ? mediosData : []);
+
       const citasObtenidas: CitaBD[] = resCitas.data.data.content || [];
       setEventos(citasObtenidas);
 
@@ -617,6 +658,92 @@ const nuevoServicio: ServicioDetalle = {
   useEffect(() => {
     fetchCitas();
   }, []);
+
+  const registrarPagoCita = async (cita: CitaBD) => {
+    const saldoPendiente = Math.max(
+      0,
+      Number(cita.totalCita || 0) - Number(cita.abonoInicial || 0),
+    );
+    if (saldoPendiente <= 0) {
+      await Swal.fire("Cita pagada", "Esta cita no tiene saldo pendiente.", "info");
+      return;
+    }
+    if (!mediosPago.length) {
+      await Swal.fire("Sin métodos de pago", "No se pudieron cargar los métodos de pago.", "error");
+      return;
+    }
+
+    const opcionesMedioPago = mediosPago
+      .map((medio) => `<option value="${medio.id}">${escaparHtml(medio.nombre)}</option>`)
+      .join("");
+    const resultado = await Swal.fire({
+      title: `Registrar pago de ${cita.codigo}`,
+      html: `
+        <div style="text-align:left;display:grid;gap:10px">
+          <label for="pago-cita-monto">Monto recibido (S/)</label>
+          <input id="pago-cita-monto" class="swal2-input" type="number" min="0.01" max="${saldoPendiente.toFixed(2)}" step="0.01" value="${saldoPendiente.toFixed(2)}" style="margin:0;width:100%;box-sizing:border-box">
+          <label for="pago-cita-medio">Método de pago</label>
+          <select id="pago-cita-medio" class="swal2-select" style="margin:0;width:100%;box-sizing:border-box">
+            <option value="">Selecciona cómo pagó</option>
+            ${opcionesMedioPago}
+          </select>
+          <small>Saldo pendiente: S/ ${saldoPendiente.toFixed(2)}. El pago se registrará en Caja y se asociará a esta cita.</small>
+        </div>`,
+      showCancelButton: true,
+      confirmButtonText: "Registrar en Caja",
+      cancelButtonText: "Cancelar",
+      showLoaderOnConfirm: true,
+      allowOutsideClick: () => !Swal.isLoading(),
+      preConfirm: () => {
+        const monto = Number((document.getElementById("pago-cita-monto") as HTMLInputElement | null)?.value);
+        const medioPagoId = Number((document.getElementById("pago-cita-medio") as HTMLSelectElement | null)?.value);
+        if (!Number.isFinite(monto) || monto <= 0) {
+          Swal.showValidationMessage("Ingresa un monto mayor que cero.");
+          return;
+        }
+        if (monto > saldoPendiente + 0.0001) {
+          Swal.showValidationMessage(`El pago no puede superar S/ ${saldoPendiente.toFixed(2)}.`);
+          return;
+        }
+        if (!medioPagoId) {
+          Swal.showValidationMessage("Selecciona el método de pago.");
+          return;
+        }
+        return { monto, medioPagoId };
+      },
+    });
+
+    if (!resultado.isConfirmed || !resultado.value) return;
+
+    const clavePago = `caja.pago.cita.${cita.id}`;
+    const codigo = codigosPagoPendientes.current.get(cita.id)
+      || sessionStorage.getItem(clavePago)
+      || generarCodigoPago();
+    codigosPagoPendientes.current.set(cita.id, codigo);
+    sessionStorage.setItem(clavePago, codigo);
+    try {
+      await IST.post("/caja/pagos-cita", {
+        codigo,
+        agendaId: cita.id,
+        monto: resultado.value.monto,
+        medioPagoId: resultado.value.medioPagoId,
+        observaciones: `Pago de cita ${cita.codigo}`,
+      });
+      codigosPagoPendientes.current.delete(cita.id);
+      sessionStorage.removeItem(clavePago);
+      await fetchCitas();
+      await Swal.fire("Pago registrado", "El ingreso quedó asociado a la cita y aparece en Caja.", "success");
+    } catch (error: any) {
+      await Swal.fire({
+        title: "No se pudo registrar el pago",
+        text:
+          error.response?.data?.mensaje ||
+          error.response?.data?.message ||
+          "Revisa que la caja del día esté abierta e inténtalo nuevamente.",
+        icon: "error",
+      });
+    }
+  };
   useEffect(() => {
   if (fechaURL) {
     setFiltroFecha(fechaURL);
@@ -1611,6 +1738,18 @@ const eliminarServicio = (index: number) => {
                         </div>
 
                         <div className="cita-acciones">
+                          {puedeRegistrarPagos &&
+                            Number(e.totalCita || 0) > Number(e.abonoInicial || 0) &&
+                            detalles.estadoNombre !== "CANCELADA" && (
+                              <button
+                                className="btn-pago-cita"
+                                type="button"
+                                onClick={() => void registrarPagoCita(e)}
+                                title="Registrar un pago o abono en Caja"
+                              >
+                                💰 Registrar pago
+                              </button>
+                            )}
                           <button
                             className={`btn-editar ${!isEditable ? "disabled" : ""}`}
                             onClick={() => editarEvento(e)}
@@ -1747,11 +1886,9 @@ const eliminarServicio = (index: number) => {
                   min="0"
                   step="0.01"
                   value={abonoEditable}
-                  onChange={(e) =>
-                    setAbonoEditable(parseFloat(e.target.value) || 0)
-                  }
+                  readOnly
                   style={{ background: "#f0f0f0" }}
-                  title="El abono solo se puede modificar mediante un registro de pago."
+                  title="El abono se actualiza al registrar el pago desde la cita o al cobrar el comprobante."
                 />
               </div>
 

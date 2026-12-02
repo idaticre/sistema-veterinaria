@@ -1829,7 +1829,7 @@ CREATE TABLE IF NOT EXISTS caja_cierres (
     saldo_efectivo_contado DECIMAL(12,2) NOT NULL,
     diferencia DECIMAL(12,2) NOT NULL,
     observaciones TEXT NULL,
-    id_usuario_cierre INT NOT NULL,
+    id_usuario_cierre INT NULL,
     fecha_cierre DATETIME NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT uq_caja_cierre_diaria UNIQUE (caja_diaria_id),

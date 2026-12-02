@@ -36,7 +36,8 @@ public class CajaCierreEntity {
     private String observaciones;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_usuario_cierre", nullable = false)
+    // Es null cuando el cierre lo realiza automáticamente el sistema.
+    @JoinColumn(name = "id_usuario_cierre")
     private UsuarioEntity usuarioCierre;
 
     @Column(name = "fecha_cierre", nullable = false)

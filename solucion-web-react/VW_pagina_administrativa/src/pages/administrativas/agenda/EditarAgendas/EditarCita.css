@@ -301,20 +301,26 @@
 
 /* ================== ACCIONES DE LA CITA ================== */
 .cita-acciones {
-  display: flex;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   margin-top: 15px;
 }
 
 .btn-editar,
-.btn-eliminar {
-  flex: 1;
-  padding: 10px;
+.btn-eliminar,
+.btn-pago-cita {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 6px;
   border: none;
   border-radius: 8px;
   cursor: pointer;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 600;
+  line-height: 1.25;
+  white-space: normal;
   transition: all 0.3s ease;
 }
 
@@ -335,6 +341,17 @@
 
 .btn-eliminar:hover {
   background: #ff3838;
+  transform: translateY(-2px);
+}
+
+.btn-pago-cita {
+  grid-column: 1 / -1;
+  background: #e58a12;
+  color: white;
+}
+
+.btn-pago-cita:hover {
+  background: #c87208;
   transform: translateY(-2px);
 }
 

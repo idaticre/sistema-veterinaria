@@ -52,6 +52,7 @@ type EstadoCaja = {
   saldoEfectivoContado?: number;
   diferencia?: number;
   observacionesCierre?: string;
+  usuarioCierre?: string;
 };
 
 const fechaLocal = () => {
@@ -89,7 +90,6 @@ function CajaDiaria() {
   const [cantidadProducto, setCantidadProducto] = useState("");
   const [servicioId, setServicioId] = useState("");
   const [servicioReferencia, setServicioReferencia] = useState("");
-  const [agendaId, setAgendaId] = useState("");
   const [comprobante, setComprobante] = useState<File | null>(null);
   const [efectivoContado, setEfectivoContado] = useState("");
   const [observacionesCierre, setObservacionesCierre] = useState("");
@@ -187,7 +187,6 @@ function CajaDiaria() {
     setCantidadProducto("");
     setServicioId("");
     setServicioReferencia("");
-    setAgendaId("");
     setComprobante(null);
     const input = document.getElementById("caja-comprobante") as HTMLInputElement | null;
     if (input) input.value = "";
@@ -216,7 +215,6 @@ function CajaDiaria() {
       cantidadProducto: productoId ? Number(cantidadProducto) : null,
       servicioId: servicioId ? Number(servicioId) : null,
       servicioReferencia: servicioReferencia.trim() || null,
-      agendaId: agendaId ? Number(agendaId) : null,
     };
 
     const form = new FormData();
@@ -431,10 +429,6 @@ function CajaDiaria() {
                       {tipo === "INGRESO" && productoSeleccionado && <small>Stock disponible: {productoSeleccionado.stock}</small>}
                     </label>
                   )}
-                  <label>
-                    ID de cita (opcional)
-                    <input type="number" min="1" value={agendaId} onChange={(event) => setAgendaId(event.target.value)} placeholder="Para asociar un pago de cita" />
-                  </label>
                   <label className="caja-file-field">
                     Comprobante (PDF o imagen, hasta 8 MB)
                     <input id="caja-comprobante" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setComprobante(event.target.files?.[0] || null)} />
@@ -478,12 +472,17 @@ function CajaDiaria() {
           {estado.estado === "CERRADA" && (
             <section className="caja-card caja-closed-result">
               <div className="caja-section-heading">
-                <div><h2>Resultado del cierre</h2><p>Reporte diario del arqueo de caja.</p></div>
+                <div>
+                  <h2>Resultado del cierre</h2>
+                  <p>{estado.usuarioCierre
+                    ? "Reporte diario del arqueo de caja."
+                    : "Cierre automático del sistema; no se realizó conteo físico."}</p>
+                </div>
                 <button className="caja-secondary-button no-print" type="button" onClick={() => window.print()}>Imprimir reporte</button>
               </div>
               <div className="caja-close-result-grid">
                 <div><span>Esperado</span><strong>{dinero(estado.saldoEfectivoEsperado)}</strong></div>
-                <div><span>Contado</span><strong>{dinero(estado.saldoEfectivoContado)}</strong></div>
+                <div><span>{estado.usuarioCierre ? "Contado" : "Saldo estimado"}</span><strong>{dinero(estado.saldoEfectivoContado)}</strong></div>
                 <div><span>Diferencia</span><strong>{dinero(estado.diferencia)}</strong></div>
               </div>
               {estado.observacionesCierre && <p><strong>Observaciones:</strong> {estado.observacionesCierre}</p>}

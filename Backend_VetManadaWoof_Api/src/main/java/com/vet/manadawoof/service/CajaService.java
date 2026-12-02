@@ -3,6 +3,7 @@ package com.vet.manadawoof.service;
 import com.vet.manadawoof.dtos.request.CajaAbrirRequestDTO;
 import com.vet.manadawoof.dtos.request.CajaCierreRequestDTO;
 import com.vet.manadawoof.dtos.request.CajaMovimientoRequestDTO;
+import com.vet.manadawoof.dtos.request.CajaPagoCitaRequestDTO;
 import com.vet.manadawoof.dtos.response.CajaEstadoResponseDTO;
 import com.vet.manadawoof.dtos.response.CajaArchivoResponseDTO;
 import com.vet.manadawoof.dtos.response.CajaMovimientoResponseDTO;
@@ -19,7 +20,11 @@ public interface CajaService {
 
     CajaMovimientoResponseDTO registrarMovimiento(CajaMovimientoRequestDTO request, MultipartFile comprobante);
 
+    CajaMovimientoResponseDTO registrarPagoCita(CajaPagoCitaRequestDTO request);
+
     CajaEstadoResponseDTO cerrarCaja(CajaCierreRequestDTO request);
+
+    int cerrarCajasVencidasAutomaticamente();
 
     List<CajaMovimientoResponseDTO> listarMovimientos(
             java.time.LocalDate desde,

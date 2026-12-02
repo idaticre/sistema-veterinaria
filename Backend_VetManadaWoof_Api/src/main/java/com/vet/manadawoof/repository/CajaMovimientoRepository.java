@@ -28,6 +28,8 @@ public interface CajaMovimientoRepository extends JpaRepository<CajaMovimientoEn
 
     boolean existsByOrigenAndReferenciaId(String origen, Long referenciaId);
 
+    Optional<CajaMovimientoEntity> findByOrigenAndReferenciaId(String origen, Long referenciaId);
+
     @Query(value = """
         SELECT COALESCE(SUM(CASE WHEN tipo IN ('INGRESO', 'REPOSICION') THEN monto ELSE -monto END), 0)
         FROM caja_movimientos

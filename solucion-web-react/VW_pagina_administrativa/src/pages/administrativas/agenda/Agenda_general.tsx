@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import Calendar from "react-calendar";
 import "react-calendar/dist/Calendar.css";
@@ -35,6 +35,11 @@ interface ServicioBase {
 }
 
 interface EstadoAgenda {
+  id: number;
+  nombre: string;
+}
+
+interface MedioPago {
   id: number;
   nombre: string;
 }
@@ -78,7 +83,13 @@ interface ResumenExito {
 // ------------------
 
 const ID_USUARIO_DEFAULT = 1;
-const ID_MEDIO_PAGO_DEFAULT = 1;
+const generarCodigoPago = () => {
+  const bytes = new Uint8Array(8);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+};
 
 // --- FUNCIÓN AUXILIAR: Extraer detalles de texto de Google Calendar (ACTUALIZADA con S/) ---
 const extraerDetallesGC = (summary: string, description?: string) => {
@@ -121,6 +132,16 @@ const extraerDetallesGC = (summary: string, description?: string) => {
 
 function Agenda_general() {
   const navigate = useNavigate();
+  const [puedeRegistrarPagos] = useState(() => {
+    try {
+      const roles = JSON.parse(sessionStorage.getItem("roles") || "[]");
+      return Array.isArray(roles) && roles.some((rol) =>
+        ["ADMINISTRADOR GENERAL", "AUXILIAR CAJA"].includes(String(rol).toUpperCase()),
+      );
+    } catch {
+      return false;
+    }
+  });
   const [minimizado, setMinimizado] = useState(false);
   const [fechaSeleccionada, setFechaSeleccionada] = useState<Date>(new Date()); // Estados de Google Calendar
   // 🔒 FERIADOS PERÚ 2026
@@ -161,6 +182,7 @@ function Agenda_general() {
   const [colaboradores, setColaboradores] = useState<any[]>([]);
   const [serviciosDisponibles, setServiciosDisponibles] = useState<ServicioBase[]>([]);
   const [estadosAgenda, setEstadosAgenda] = useState<EstadoAgenda[]>([]);
+  const [mediosPago, setMediosPago] = useState<MedioPago[]>([]);
   const [salas, setSalas] = useState<Sala[]>([]);
 
   // 🆕 ESTADOS PARA SALAS DINÁMICAS
@@ -197,6 +219,8 @@ function Agenda_general() {
     adicionales: "",
   });
   const [bonoTemporal, setBonoTemporal] = useState(0); // CÁLCULO DE TOTALES
+  const [medioPagoAbonoId, setMedioPagoAbonoId] = useState("");
+  const codigoPagoInicialRef = useRef<string | null>(null);
 
   const totalDuracion = serviciosRegistrados.reduce(
     (sum, s) => sum + s.duracion_total,
@@ -334,6 +358,12 @@ function Agenda_general() {
     IST.get("/mascotas")
       .then((res) => setMascotas(res.data.data))
       .catch(() => setMascotas([]));
+    IST.get("/medios-pago")
+      .then((res) => {
+        const data = res.data?.data ?? res.data;
+        setMediosPago(Array.isArray(data) ? data : []);
+      })
+      .catch(() => setMediosPago([]));
   }, []); // --- EFECTO: Sincronizar Servicio Temporal ---
 
   useEffect(() => {
@@ -345,6 +375,7 @@ function Agenda_general() {
         duracion_min: 0,
       }));
       setBonoTemporal(0);
+      setMedioPagoAbonoId("");
       return;
     }
     const s = serviciosDisponibles.find((s) => s.id === serviceId);
@@ -355,6 +386,7 @@ function Agenda_general() {
         duracion_min: s.duracion,
       }));
       setBonoTemporal(0);
+      setMedioPagoAbonoId("");
     }
   }, [servicioTemporal.id_servicio, serviciosDisponibles]); // ================== CÓDIGO DE GOOGLE CALENDAR (GAPI/GIS) ==================
 
@@ -514,6 +546,8 @@ function Agenda_general() {
       adicionales: "",
     });
     setBonoTemporal(0);
+    setMedioPagoAbonoId("");
+    codigoPagoInicialRef.current = null;
     setPasoActual(1);
     setMostrarModal(false);
     setMostrarExito(false);
@@ -743,6 +777,29 @@ function Agenda_general() {
       });
     }
 
+    const montoAdelanto = Number(bonoTemporal) || 0;
+    if (montoAdelanto > 0 && !puedeRegistrarPagos) {
+      return Swal.fire({
+        title: "Pago pendiente de Caja",
+        text: "Solo el Administrador General o el Auxiliar de Caja puede registrar el adelanto. Deja el adelanto en S/ 0 y pídele a Caja que lo registre.",
+        icon: "warning",
+      });
+    }
+    if (montoAdelanto > Number(totalCosto)) {
+      return Swal.fire({
+        title: "Monto inválido",
+        text: "El adelanto no puede superar el total de los servicios.",
+        icon: "warning",
+      });
+    }
+    if (montoAdelanto > 0 && !medioPagoAbonoId) {
+      return Swal.fire({
+        title: "Selecciona el método de pago",
+        text: "Para registrar el adelanto en Caja, indica cómo pagó el cliente.",
+        icon: "warning",
+      });
+    }
+
     // 🆕 VALIDAR SALA CUANDO EL SERVICIO LA REQUIERE
     if (requiereSalaActual && !salaSeleccionada) {
       return Swal.fire({
@@ -805,7 +862,8 @@ function Agenda_general() {
       fecha: nuevoEvento.date,
       hora: horaDBFormateada,
       duracionEstimadaMin: Number(duracionCitaTotal),
-      abonoInicial: Number(bonoTemporal) || 0,
+      // Los abonos se actualizan únicamente al registrar el pago en Caja.
+      abonoInicial: 0,
       totalCita: Number(totalCosto) || 0,
       idEstado: Number(idEstado),
       observaciones: nuevoEvento.description || ""
@@ -823,6 +881,7 @@ function Agenda_general() {
       end: { dateTime: end.toISOString(), timeZone: "America/Lima" },
     };
 
+    let adelantoRegistrado = 0;
     try {
       // 🔥 PASO 1: INSERTAR CITA EN BD
       const responseDB = await IST.post("/agenda", AgendaRequestDTO);
@@ -900,6 +959,35 @@ function Agenda_general() {
           return;
         }
       }
+      if (montoAdelanto > 0) {
+        const clavePago = `caja.pago.cita.${citaCreada.id}`;
+        if (!codigoPagoInicialRef.current) {
+          codigoPagoInicialRef.current = sessionStorage.getItem(clavePago) || generarCodigoPago();
+        }
+        sessionStorage.setItem(clavePago, codigoPagoInicialRef.current);
+        const solicitudPago = {
+          codigo: codigoPagoInicialRef.current,
+          agendaId: Number(citaCreada.id),
+          monto: montoAdelanto,
+          medioPagoId: Number(medioPagoAbonoId),
+          observaciones: "Adelanto recibido al registrar la cita",
+        };
+        try {
+          await IST.post("/caja/pagos-cita", solicitudPago);
+          adelantoRegistrado = montoAdelanto;
+          sessionStorage.removeItem(clavePago);
+          codigoPagoInicialRef.current = null;
+        } catch (error: any) {
+          await Swal.fire({
+            icon: "warning",
+            title: "La cita se creó, pero el adelanto quedó pendiente",
+            text:
+              error.response?.data?.mensaje ||
+              error.response?.data?.message ||
+              "No se pudo registrar el adelanto en Caja. Podrás intentarlo desde el listado de citas.",
+          });
+        }
+      }
       // 🔥 PASO 3: INSERTAR EN GOOGLE CALENDAR
       if (isSignedIn) {
         await window.gapi.client.calendar.events.insert({
@@ -920,8 +1008,8 @@ function Agenda_general() {
         observaciones: nuevoEvento.description || "(ninguna)",
         cantidadServicios: serviciosRegistrados.length,
         totalServicios: totalCosto,
-        adelanto: bonoTemporal,
-        pendiente: Math.max(0, totalCosto - bonoTemporal),
+        adelanto: adelantoRegistrado,
+        pendiente: Math.max(0, totalCosto - adelantoRegistrado),
         sala: requiereSalaActual
           ? (nuevoEvento.nombreSala || "Sin asignar")
           : "No requiere sala",
@@ -1518,20 +1606,39 @@ function Agenda_general() {
                         </div>
 
                         <div style={{ marginTop: "15px" }}>
-                          <label htmlFor="bono_inicial">Adelanto</label>
-                          <input
-                            type="number"
-                            id="bono_inicial"
-                            min="0"
-                            step="1"
-                            value={bonoTemporal}
-                            onChange={(e) =>
-                              setBonoTemporal(
-                                parseFloat(e.target.value) || 0
-                              )
-                            }
-                          />
+                          {puedeRegistrarPagos ? (
+                            <>
+                              <label htmlFor="bono_inicial">Adelanto recibido ahora (S/)</label>
+                              <input
+                                type="number"
+                                id="bono_inicial"
+                                min="0"
+                                step="0.01"
+                                value={bonoTemporal}
+                                onChange={(e) => setBonoTemporal(parseFloat(e.target.value) || 0)}
+                              />
+                            </>
+                          ) : (
+                            <small>Si el cliente paga un adelanto, debe registrarlo el Administrador General o el Auxiliar de Caja.</small>
+                          )}
                         </div>
+                        {puedeRegistrarPagos && Number(bonoTemporal) > 0 && (
+                          <div style={{ marginTop: "12px" }}>
+                            <label htmlFor="medio-pago-adelanto">Método de pago del adelanto</label>
+                            <select
+                              id="medio-pago-adelanto"
+                              value={medioPagoAbonoId}
+                              onChange={(e) => setMedioPagoAbonoId(e.target.value)}
+                              required
+                            >
+                              <option value="">Selecciona cómo pagó</option>
+                              {mediosPago.map((medio) => (
+                                <option key={medio.id} value={medio.id}>{medio.nombre}</option>
+                              ))}
+                            </select>
+                            <small>Este adelanto se registrará como ingreso en Caja al guardar la cita.</small>
+                          </div>
+                        )}
                       </div>
 
                       {/* DERECHA: SALAS (TODAS, DISPONIBLES/OCUPADAS) */}
