@@ -6,5 +6,9 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ColaboradorRepository extends JpaRepository<ColaboradorEntity, Long> {
-    // Repositorio vacío siguiendo patrón ENTIDAD
+
+    @org.springframework.data.jpa.repository.Query(
+            "SELECT c FROM ColaboradorEntity c WHERE c.usuario.id = :usuarioId")
+    java.util.Optional<ColaboradorEntity> findByUsuarioId(
+            @org.springframework.data.repository.query.Param("usuarioId") Integer usuarioId);
 }

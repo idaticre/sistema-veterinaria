@@ -1840,3 +1840,30 @@ CREATE TABLE IF NOT EXISTS caja_cierres (
 
 -- Verificación de las cuatro tablas creadas.
 SHOW TABLES LIKE 'caja_%';
+
+CREATE TABLE IF NOT EXISTS respaldo_bd (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(16) NOT NULL COMMENT 'Codigo unico del respaldo (ej. RES-000001)',
+    fecha_inicio DATETIME NOT NULL COMMENT 'Inicio de la ejecucion del backup',
+    fecha_fin DATETIME NULL DEFAULT NULL COMMENT 'Fin de la ejecucion del backup',
+    duracion_segundos INT NULL DEFAULT NULL COMMENT 'Duracion total en segundos',
+    modo VARCHAR(20) NOT NULL COMMENT 'LOCAL (PC con OneDrive) o REMOTO (nube/VM)',
+    host_mysql VARCHAR(255) NOT NULL COMMENT 'Host al que se conecto (127.0.0.1 o endpoint remoto)',
+    base_datos VARCHAR(100) NOT NULL COMMENT 'Nombre de la base respaldada',
+    nombre_archivo VARCHAR(255) NOT NULL COMMENT 'Nombre del archivo zip generado',
+    ruta_local VARCHAR(500) NOT NULL COMMENT 'Ruta donde quedo el zip en disco',
+    ruta_nube VARCHAR(500) NULL DEFAULT NULL COMMENT 'Ruta de la copia externa (OneDrive u otra)',
+    tamano_bytes BIGINT NULL DEFAULT NULL COMMENT 'Tamano del archivo comprimido en bytes',
+    hash_sha256 CHAR(64) NULL DEFAULT NULL COMMENT 'Hash SHA256 del zip para verificar integridad',
+    estado VARCHAR(20) NOT NULL COMMENT 'EN_PROCESO, EXITOSO o FALLIDO',
+    observacion VARCHAR(1000) NULL DEFAULT NULL COMMENT 'Detalle o mensaje de error',
+    fecha_registro TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uq_respaldo_codigo UNIQUE (codigo),
+    CONSTRAINT ck_respaldo_modo CHECK (modo IN ('LOCAL', 'REMOTO')),
+    CONSTRAINT ck_respaldo_estado CHECK (estado IN ('EN_PROCESO', 'EXITOSO', 'FALLIDO')),
+
+    INDEX idx_respaldo_estado (estado),
+    INDEX idx_respaldo_fecha_inicio (fecha_inicio),
+    INDEX idx_respaldo_modo (modo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

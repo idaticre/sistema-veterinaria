@@ -75,18 +75,22 @@ const ESTADOS_FINALIZADOS = ["CANCELADA", "ATENDIDA", "NO ASISTIÓ"];
 
 const INTERVALO_REFRESCO_MS = 20000; // 20s — tiempo real vía polling
 
-// TODO: reemplazar por la forma real en que guardas el rol del usuario logueado.
-// Ahora mismo el proyecto solo guarda "token" en sessionStorage (ver EditarCita.tsx / Agenda_general.tsx).
-// Si el rol viene decodificado del JWT o en otro campo, ajustar aquí.
+// El login guarda los roles en sessionStorage bajo la clave "roles" (array JSON).
 function esAdministrador(): boolean {
-  const rol = sessionStorage.getItem("rol"); // <-- ajustar clave real
-  if (!rol) {
+  const rolesGuardados = sessionStorage.getItem("roles");
+  if (!rolesGuardados) {
     console.warn(
-      "[DashboardAgenda] No se encontró el rol en sesión. Se muestra el dashboard sin restricción hasta conectar el campo real.",
+      "[DashboardAgenda] No se encontraron roles en sesión. Se muestra el dashboard sin restricción.",
     );
-    return true; // fail-open temporal, cambiar a false cuando el rol esté disponible
+    return true; // fail-open temporal
   }
-  return rol.toUpperCase().includes("ADMINISTRADOR");
+  try {
+    const roles: string[] = JSON.parse(rolesGuardados);
+    return roles.some(r => r.toUpperCase().includes("ADMINISTRADOR"));
+  } catch {
+    console.warn("[DashboardAgenda] No se pudieron leer los roles de sesión.");
+    return true;
+  }
 }
 
 // ================================================================

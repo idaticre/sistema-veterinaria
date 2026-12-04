@@ -207,7 +207,14 @@ function Admin_index() {
             try {
                 const clientesRes = await IST.get("/clientes");
                 const mascotasRes = await IST.get("/mascotas");
-                const usuariosRes = await IST.get("/usuarios");
+
+                // /usuarios es solo para ADMINISTRADOR GENERAL (ver SecurityConfig).
+                // Para otros roles se omite para no generar 401 en el inicio.
+                const rolesGuardados = sessionStorage.getItem("roles");
+                const roles: string[] = rolesGuardados ? JSON.parse(rolesGuardados) : [];
+                const esAdmin = roles.includes("ADMINISTRADOR GENERAL");
+                const usuariosRes = esAdmin ? await IST.get("/usuarios") : { data: [] };
+
                 const citasRes = await IST.get("/agenda");
                 const estadoCRes = await IST.get("/estados-agenda");
 

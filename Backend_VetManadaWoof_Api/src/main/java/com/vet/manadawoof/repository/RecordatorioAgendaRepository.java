@@ -6,4 +6,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface RecordatorioAgendaRepository extends JpaRepository<RecordatorioAgendaEntity, Long> {
+
+    java.util.List<RecordatorioAgendaEntity> findByEnviadoFalseAndFechaRecordatorioLessThanEqual(
+            java.time.LocalDate fecha);
 }

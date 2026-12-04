@@ -22,6 +22,9 @@
 .editor-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
   margin-bottom: 25px;
 }
 
@@ -32,12 +35,12 @@
 
 /* CENTRO */
 .header-center {
-  margin-left: 160px; /* 🔥 separa del título */
+  margin: 0; /* la separación la da el flex del header */
 }
 
 /* DERECHA */
 .header-right {
-  margin-left: 380px; /* 🔥 se va al extremo */
+  margin: 0; /* se va al extremo con space-between */
 }
 
 .contador {

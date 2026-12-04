@@ -267,13 +267,18 @@ if (registrarPagoEnCaja && (montoRecibido <= 0 || montoRecibido > montoPendiente
   return;
 }
 
+// Fecha LOCAL de Perú (UTC-5): toISOString() cambia de día a las 19:00
+// y hacía que NUBEFACT rechazara el comprobante por "fecha mayor a HOY".
+const ahora = new Date();
+const fechaLocal = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}-${String(ahora.getDate()).padStart(2, "0")}`;
+
 const request = {
   clienteId: clienteId,
   agendaId: agendaId, // luego cambiaremos esto por la agenda real
   tipoComprobanteId: tipoComprobante === "FACTURA" ? 1 : 2,
 
-  fechaEmision: new Date().toISOString().split("T")[0],
-  fechaVencimiento: new Date().toISOString().split("T")[0],
+  fechaEmision: fechaLocal,
+  fechaVencimiento: fechaLocal,
 
   tipoMonedaId: 1,
 

@@ -18,4 +18,7 @@ public interface UsuarioRepository extends JpaRepository<UsuarioEntity, Integer>
     Optional<UsuarioEntity> findByUsernameAndActivoTrue(@Param("username") String username);
 
     Boolean existsByUsername(String username);
+
+    @Query("SELECT u FROM UsuarioEntity u JOIN u.usuarioRoles ur WHERE ur.rol.nombre = :rol AND u.activo = true")
+    java.util.List<UsuarioEntity> findActivosPorRol(@Param("rol") String rol);
 }

@@ -52,6 +52,7 @@ import Auditoria from './pages/administrativas/administracion/Auditoria/Auditori
 import not_found from './pages/administrativas/administracion/No-encontrado/not_found';
 import Not_found from './pages/administrativas/administracion/No-encontrado/not_found';
 import CajaDiaria from './pages/administrativas/ventas/CajaDiaria';
+import Backups from './pages/administrativas/administracion/Backups/Backups';
 
 function App() {
 
@@ -183,6 +184,7 @@ function App() {
             {/*<Route path='/administracion/administracion/pagos_a_colaboradores' element={<Pagos_a_colaboradores/>}/>*/}
             {/*<Route path='/administracion/administracion/parametros_y_promociones' element={<Parametros_y_promociones/>}/>*/}
             <Route path='/administracion/administracion/auditoria' element={<Auditoria/>}/>
+            <Route path='/administracion/administracion/backups' element={<Backups/>}/>
           </Route>
 
           {/* Aquí van las nuevas páginas administrativas */}

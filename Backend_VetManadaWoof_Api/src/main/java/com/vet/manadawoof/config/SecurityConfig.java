@@ -74,6 +74,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/usuarios-roles/**").hasAuthority("ADMINISTRADOR GENERAL")
                 .requestMatchers("/api/roles/**").hasAuthority("ADMINISTRADOR GENERAL")
                 .requestMatchers("/api/auditoria/**").hasAuthority("ADMINISTRADOR GENERAL")
+                .requestMatchers("/api/backup/**").hasAuthority("ADMINISTRADOR GENERAL")
                     
                 // --- 4. CLIENTES Y MASCOTAS (Acceso compartido) ---
                 .requestMatchers("/api/clientes/**").hasAnyAuthority("ADMINISTRADOR GENERAL", "AUXILIAR CAJA", "AUXILIAR GROMERS")
@@ -84,7 +85,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/atenciones-medicas/**").hasAnyAuthority("ADMINISTRADOR GENERAL", "VETERINARIO")
                 .requestMatchers("/api/historia-clinica/**").hasAnyAuthority("ADMINISTRADOR GENERAL", "VETERINARIO")
                 .requestMatchers("/api/veterinarios/**").hasAnyAuthority("ADMINISTRADOR GENERAL", "VETERINARIO", "AUXILIAR CAJA")
-                .requestMatchers("/api/colaboradores/**").hasAnyAuthority("ADMINISTRADOR GENERAL", "AUXILIAR CAJA")
+                .requestMatchers("/api/colaboradores/**").hasAnyAuthority("ADMINISTRADOR GENERAL", "AUXILIAR CAJA", "AUXILIAR GROMERS")
 
                 // --- 6. TABLAS MAESTRAS (Necesarias para cargar Selects y formularios) ---
                 .requestMatchers("/api/estados-agenda/**").hasAnyAuthority("ADMINISTRADOR GENERAL", "AUXILIAR GROMERS", "AUXILIAR CAJA")
@@ -97,7 +98,8 @@ public class SecurityConfig {
                 // --- 7. OTROS ENDPOINTS ---
                 .requestMatchers("/api/medicamentos/**", "/api/tipoMedicamento/**").hasAnyAuthority("ADMINISTRADOR GENERAL", "VETERINARIO")
                 .requestMatchers("/api/vacunas/**", "/api/vacunas-mascota/**").hasAnyAuthority("ADMINISTRADOR GENERAL", "VETERINARIO")
-                .requestMatchers("/api/recordatorios-agenda/**", "/api/tipos-recordatorio/**").hasAnyAuthority("ADMINISTRADOR GENERAL", "AUXILIAR CAJA")
+                .requestMatchers("/api/recordatorios-agenda/**", "/api/tipos-recordatorio/**").hasAnyAuthority("ADMINISTRADOR GENERAL", "AUXILIAR CAJA", "AUXILIAR GROMERS")
+                .requestMatchers("/api/notificaciones/**").hasAnyAuthority("ADMINISTRADOR GENERAL", "AUXILIAR GROMERS")
                 
                 // Todos los demás endpoints requieren autenticación
                 .anyRequest().authenticated()

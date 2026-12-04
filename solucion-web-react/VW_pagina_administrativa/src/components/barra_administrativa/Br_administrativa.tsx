@@ -2,6 +2,18 @@ import { useRef, useState, useEffect } from "react";
 import "./br_administrativa.css" 
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
+import IST from "../proteccion/IST";
+
+interface Notificacion {
+  id: number;
+  codigo: string;
+  tipo: string;
+  titulo: string;
+  mensaje: string;
+  leida: boolean;
+  fechaCreacion: string;
+  agendaId: number | null;
+}
 type MenuKey = "cliente" | "mascotas" | "distribucion" | "venta" | "administracion" | "seguridad" | "agenda" | null;
 
 interface BrProps {
@@ -11,6 +23,94 @@ interface BrProps {
 function Br_administrativa({ onMinimizeChange }: BrProps) {
     const [openMenu, setOpenMenu] = useState<MenuKey>(null);
     const [minimizado,setMinimizado] = useState(false)
+
+    // --- Notificaciones (campanita) ---
+    const [notificaciones, setNotificaciones] = useState<Notificacion[]>([]);
+    const [noLeidas, setNoLeidas] = useState(0);
+    const [panelAbierto, setPanelAbierto] = useState(false);
+    const campanaRef = useRef<HTMLDivElement | null>(null);
+    const panelRef = useRef<HTMLDivElement | null>(null);
+
+    const cargarNotificaciones = () => {
+        IST.get("/notificaciones/no-leidas")
+            .then(res => setNoLeidas(res.data.cantidad ?? 0))
+            .catch(() => setNoLeidas(0));
+    };
+
+    const cargarLista = () => {
+        IST.get("/notificaciones/mias")
+            .then(res => setNotificaciones(Array.isArray(res.data) ? res.data : []))
+            .catch(() => setNotificaciones([]));
+    };
+
+    useEffect(() => {
+        cargarNotificaciones();
+        const intervalo = window.setInterval(cargarNotificaciones, 60000);
+        return () => window.clearInterval(intervalo);
+    }, []);
+
+    useEffect(() => {
+        const manejarClick = (e: MouseEvent) => {
+            const target = e.target as Node;
+            const dentroCampana = campanaRef.current && campanaRef.current.contains(target);
+            const dentroPanel = panelRef.current && panelRef.current.contains(target);
+            if (panelAbierto && !dentroCampana && !dentroPanel) {
+                setPanelAbierto(false);
+            }
+        };
+        document.addEventListener("mousedown", manejarClick);
+        return () => document.removeEventListener("mousedown", manejarClick);
+    }, [panelAbierto]);
+
+    const togglePanel = () => {
+        const nuevo = !panelAbierto;
+        setPanelAbierto(nuevo);
+        if (nuevo) cargarLista();
+    };
+
+    const marcarLeida = (id: number) => {
+        IST.put(`/notificaciones/${id}/leer`)
+            .then(() => {
+                setNotificaciones(prev => prev.map(n => n.id === id ? { ...n, leida: true } : n));
+                setNoLeidas(prev => Math.max(0, prev - 1));
+            })
+            .catch(() => {});
+    };
+
+    const marcarTodas = () => {
+        IST.put("/notificaciones/leer-todas")
+            .then(() => {
+                setNotificaciones(prev => prev.map(n => ({ ...n, leida: true })));
+                setNoLeidas(0);
+            })
+            .catch(() => {});
+    };
+
+    const generarPrueba = () => {
+        IST.post("/notificaciones/generar-prueba")
+            .then(res => {
+                cargarLista();
+                cargarNotificaciones();
+                const d: any = res.data;
+                window.alert(
+                    `Prueba generada:\n` +
+                    `Resumen diario: ${d.resumen_diario}\n` +
+                    `Citas próximas: ${d.citas_proximas}\n` +
+                    `Recordatorios: ${d.recordatorios}\n\n` +
+                    `Revisa tu bandeja de correo.`
+                );
+            })
+            .catch(err => {
+                window.alert(`Error: ${err?.response?.data?.mensaje || err?.message || 'No se pudo generar'}`);
+            });
+    };
+
+    const formatearFecha = (fecha: string) => {
+        const d = new Date(fecha);
+        if (isNaN(d.getTime())) return fecha;
+        const pad = (n: number) => String(n).padStart(2, "0");
+        return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
 
     const nombreUsuario = sessionStorage.getItem("usuario");
 
@@ -201,6 +301,7 @@ function Br_administrativa({ onMinimizeChange }: BrProps) {
                                         {/*<li><Link to="/administracion/administracion/parametros_y_promociones" className="sub_opcion">Parámetros y promociones</Link></li>*/}
                                         {/*<li><Link to="/administracion/administracion/dashboard_administrativo" className="sub_opcion">Dashboard de colaboradores</Link></li>*/}
                                         <li><Link to="/administracion/administracion/auditoria" className="sub_opcion">Auditoria</Link></li>
+                                        <li><Link to="/administracion/administracion/backups" className="sub_opcion">Respaldos</Link></li>
                                     </ul>
                                 </li>
                             )}
@@ -245,9 +346,47 @@ function Br_administrativa({ onMinimizeChange }: BrProps) {
                                 <span className="mail_user">123456@gmail.com</span>
                             </div>
                             <div className="user_icon">
+                                <div className="campana-contenedor" ref={campanaRef}>
+                                    <button className="btn-campana" onClick={togglePanel} title="Notificaciones">
+                                        <i className="fa-solid fa-bell"></i>
+                                        {noLeidas > 0 && <span className="badge-notif">{noLeidas > 9 ? "9+" : noLeidas}</span>}
+                                    </button>
+                                </div>
                                 <Link to="/" onClick={cerrarSesion}><i className="fa-solid fa-right-to-bracket"></i></Link>
                             </div>
                         </div>
+
+                        {/* Panel fuera de #user (que tiene overflow:hidden) para que no se corte */}
+                        {panelAbierto && (
+                            <div className="panel-notificaciones" ref={panelRef}>
+                                <div className="panel-notif-header">
+                                    <span>Notificaciones{noLeidas > 0 ? ` (${noLeidas})` : ""}</span>
+                                    {noLeidas > 0 && (
+                                        <button onClick={marcarTodas}>Marcar todas como leídas</button>
+                                    )}
+                                </div>
+                                <div className="panel-notif-lista">
+                                    {notificaciones.length === 0 ? (
+                                        <p className="notif-vacia">No hay notificaciones</p>
+                                    ) : (
+                                        notificaciones.map(n => (
+                                            <div
+                                                key={n.id}
+                                                className={`notif-item ${n.leida ? "leida" : "sin-leer"}`}
+                                                onClick={() => !n.leida && marcarLeida(n.id)}
+                                            >
+                                                <div className="notif-titulo">{n.titulo}</div>
+                                                <div className="notif-mensaje">{n.mensaje}</div>
+                                                <div className="notif-fecha">
+                                                    {formatearFecha(n.fechaCreacion)}
+                                                    {n.leida ? " · Vista" : " · Nueva"}
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             </section>

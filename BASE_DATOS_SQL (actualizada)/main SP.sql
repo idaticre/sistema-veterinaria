@@ -5520,3 +5520,129 @@ BEGIN
 END $$
 
 DELIMITER ;
+
+-- PROCEDIMIENTO: REGISTRAR RESPALDO
+
+DROP PROCEDURE IF EXISTS sp_registrar_respaldo;
+DELIMITER $$
+
+CREATE PROCEDURE sp_registrar_respaldo(
+    IN p_fecha_inicio DATETIME,
+    IN p_fecha_fin DATETIME,
+    IN p_duracion_segundos INT,
+    IN p_modo VARCHAR(20),
+    IN p_host_mysql VARCHAR(255),
+    IN p_base_datos VARCHAR(100),
+    IN p_nombre_archivo VARCHAR(255),
+    IN p_ruta_local VARCHAR(500),
+    IN p_ruta_nube VARCHAR(500),
+    IN p_tamano_bytes BIGINT,
+    IN p_hash_sha256 CHAR(64),
+    IN p_estado VARCHAR(20),
+    IN p_observacion VARCHAR(1000),
+    OUT p_id BIGINT,
+    OUT p_codigo VARCHAR(16),
+    OUT p_mensaje VARCHAR(255)
+)
+BEGIN
+    DECLARE v_codigo VARCHAR(16);
+
+    validacion: BEGIN
+
+        IF p_modo IS NULL OR p_modo NOT IN ('LOCAL', 'REMOTO') THEN
+            SET p_mensaje = 'ERROR: El modo debe ser LOCAL o REMOTO';
+            LEAVE validacion;
+        END IF;
+
+        IF p_estado IS NULL OR p_estado NOT IN ('EN_PROCESO', 'EXITOSO', 'FALLIDO') THEN
+            SET p_mensaje = 'ERROR: El estado debe ser EN_PROCESO, EXITOSO o FALLIDO';
+            LEAVE validacion;
+        END IF;
+
+        IF p_nombre_archivo IS NULL OR TRIM(p_nombre_archivo) = '' THEN
+            SET p_mensaje = 'ERROR: El nombre del archivo es obligatorio';
+            LEAVE validacion;
+        END IF;
+
+        SET v_codigo = CONCAT('RES-', LPAD(
+            (SELECT IFNULL(MAX(id), 0) + 1 FROM respaldo_bd), 6, '0'
+        ));
+
+        INSERT INTO respaldo_bd (
+            codigo,
+            fecha_inicio,
+            fecha_fin,
+            duracion_segundos,
+            modo,
+            host_mysql,
+            base_datos,
+            nombre_archivo,
+            ruta_local,
+            ruta_nube,
+            tamano_bytes,
+            hash_sha256,
+            estado,
+            observacion
+        )
+        VALUES (
+            v_codigo,
+            p_fecha_inicio,
+            p_fecha_fin,
+            p_duracion_segundos,
+            p_modo,
+            p_host_mysql,
+            p_base_datos,
+            p_nombre_archivo,
+            p_ruta_local,
+            p_ruta_nube,
+            p_tamano_bytes,
+            p_hash_sha256,
+            p_estado,
+            p_observacion
+        );
+
+        SET p_id = LAST_INSERT_ID();
+        SET p_codigo = v_codigo;
+        SET p_mensaje = 'Respaldo registrado correctamente';
+
+    END validacion;
+END $$
+
+DELIMITER ;
+
+-- PROCEDIMIENTO: LISTAR RESPALDOS
+
+DROP PROCEDURE IF EXISTS sp_listar_respaldos;
+DELIMITER $$
+
+CREATE PROCEDURE sp_listar_respaldos(
+    IN p_limite INT
+)
+BEGIN
+    IF p_limite IS NULL OR p_limite <= 0 THEN
+        SET p_limite = 100;
+    END IF;
+
+    SELECT
+        id,
+        codigo,
+        fecha_inicio,
+        fecha_fin,
+        duracion_segundos,
+        modo,
+        host_mysql,
+        base_datos,
+        nombre_archivo,
+        ruta_local,
+        ruta_nube,
+        tamano_bytes,
+        hash_sha256,
+        estado,
+        observacion,
+        fecha_registro
+    FROM respaldo_bd
+    ORDER BY fecha_inicio DESC, id DESC
+    LIMIT p_limite;
+END $$
+
+DELIMITER ;

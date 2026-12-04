@@ -1,4 +1,4 @@
--- =========================================================
+﻿-- =========================================================
 -- SCRIPT DE DATOS DE PRUEBA: VetManadaWoof
 
 use vet_manada_woof;
@@ -171,7 +171,7 @@ SELECT @id_ag, @cod_ag, @msg;
 CALL gestionar_agenda(
     'CREAR', NULL, 2, 2, 1,
     DATE_ADD(CURDATE(), INTERVAL 3 DAY), '10:00:00',
-    90, 1, 50.00, 'Bano y corte',
+    90, 1, 50.00, 'baño y corte',
     @id_ag, @cod_ag, @msg
 );
 SELECT @id_ag, @cod_ag, @msg;
@@ -179,7 +179,7 @@ SELECT @id_ag, @cod_ag, @msg;
 CALL gestionar_agenda(
     'CREAR', NULL, 3, 3, 2,
     DATE_ADD(CURDATE(), INTERVAL 4 DAY), '11:00:00',
-    45, 2, 0.00, 'Vacunacion anual',
+    45, 2, 0.00, 'vacunación anual',
     @id_ag, @cod_ag, @msg
 );
 SELECT @id_ag, @cod_ag, @msg;
@@ -195,7 +195,7 @@ SELECT @id_ag, @cod_ag, @msg;
 CALL gestionar_agenda(
     'CREAR', NULL, 5, 5, 2,
     DATE_ADD(CURDATE(), INTERVAL 6 DAY), '15:00:00',
-    60, 1, 0.00, 'Desparasitacion',
+    60, 1, 0.00, 'desparasitación',
     @id_ag, @cod_ag, @msg
 );
 SELECT @id_ag, @cod_ag, @msg;
@@ -210,7 +210,7 @@ CALL gestionar_ingreso_servicio(
 );
 SELECT @cod_ing, @total, @msg;
 
--- Cita 2 → bano y corte con colaborador groomer (id=4)
+-- Cita 2 → baño y corte con colaborador groomer (id=4)
 CALL gestionar_ingreso_servicio(
     'CREAR', NULL, 2, 3, 4, NULL,
     1, 90, 60.00, 'Bano completo con corte',
@@ -218,7 +218,7 @@ CALL gestionar_ingreso_servicio(
 );
 SELECT @cod_ing, @total, @msg;
 
--- Cita 3 → vacunacion con veterinario (id=1)
+-- Cita 3 → vacunación con veterinario (id=1)
 CALL gestionar_ingreso_servicio(
     'CREAR', NULL, 3, 1, NULL, 1,
     1, 45, 50.00, 'Vacuna rabia',
@@ -234,10 +234,10 @@ CALL gestionar_ingreso_servicio(
 );
 SELECT @cod_ing, @total, @msg;
 
--- Cita 5 → desparasitacion con veterinario (id=1)
+-- Cita 5 → desparasitación con veterinario (id=1)
 CALL gestionar_ingreso_servicio(
     'CREAR', NULL, 5, 2, NULL, 1,
-    1, 30, 35.00, 'Desparasitacion interna',
+    1, 30, 35.00, 'desparasitación interna',
     @id_ing, @cod_ing, @total, @msg
 );
 SELECT @cod_ing, @total, @msg;
@@ -280,15 +280,15 @@ INSERT INTO recordatorios_agenda
     (codigo, id_agenda, id_tipo_recordatorio, fecha_recordatorio, hora, mensaje, id_canal_comunicacion, enviado)
 VALUES
     ('REC000001', 1, 4, DATE_ADD(CURDATE(), INTERVAL 1 DAY), '08:00:00',
-     'Recordatorio: Rocky tiene cita manana a las 9:00am', 1, 0),
+     'Recordatorio: Rocky tiene cita mañana a las 9:00am', 1, 0),
     ('REC000002', 2, 4, DATE_ADD(CURDATE(), INTERVAL 2 DAY), '08:00:00',
-     'Recordatorio: Luna tiene bano y corte manana a las 10:00am', 1, 0),
+     'Recordatorio: Luna tiene baño y corte mañana a las 10:00am', 1, 0),
     ('REC000003', 3, 4, DATE_ADD(CURDATE(), INTERVAL 3 DAY), '08:00:00',
-     'Recordatorio: Max tiene vacunacion manana a las 11:00am', 1, 0),
+     'Recordatorio: Max tiene vacunación mañana a las 11:00am', 1, 0),
     ('REC000004', 4, 4, DATE_ADD(CURDATE(), INTERVAL 4 DAY), '08:00:00',
-     'Recordatorio: Mishi tiene control manana a las 2:00pm', 1, 0),
+     'Recordatorio: Mishi tiene control mañana a las 2:00pm', 1, 0),
     ('REC000005', 5, 4, DATE_ADD(CURDATE(), INTERVAL 5 DAY), '08:00:00',
-     'Recordatorio: Toby tiene desparasitacion manana a las 3:00pm', 1, 0);
+     'Recordatorio: Toby tiene desparasitación mañana a las 3:00pm', 1, 0);
 
 -- SP: gestionar_asistencia
 -- Registramos jornada completa del colaborador 1 hoy
