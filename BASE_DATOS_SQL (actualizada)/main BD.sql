@@ -5,6 +5,7 @@
 DROP DATABASE IF EXISTS vet_manada_woof;
 CREATE DATABASE vet_manada_woof;
 USE vet_manada_woof;
+show tables;
 
 CREATE TABLE IF NOT EXISTS empresa (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -1866,4 +1867,31 @@ CREATE TABLE IF NOT EXISTS respaldo_bd (
     INDEX idx_respaldo_estado (estado),
     INDEX idx_respaldo_fecha_inicio (fecha_inicio),
     INDEX idx_respaldo_modo (modo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS notificaciones (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(20) NOT NULL,
+    id_usuario INT NOT NULL,
+    tipo VARCHAR(40) NOT NULL,
+    titulo VARCHAR(120) NOT NULL,
+    mensaje VARCHAR(1000) NOT NULL,
+    id_agenda BIGINT NULL,
+    id_ingreso_servicio BIGINT NULL,
+    id_recordatorio BIGINT NULL,
+    fecha_referencia DATETIME NULL,
+    leida TINYINT(1) NOT NULL DEFAULT 0,
+    fecha_creacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fecha_lectura DATETIME NULL,
+    enviada_correo TINYINT(1) NOT NULL DEFAULT 0,
+    error_correo VARCHAR(500) NULL,
+
+    CONSTRAINT uq_notificacion_codigo UNIQUE (codigo),
+    CONSTRAINT fk_notificacion_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_notificacion_agenda FOREIGN KEY (id_agenda) REFERENCES agenda(id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_notificacion_ingreso FOREIGN KEY (id_ingreso_servicio) REFERENCES ingresos_servicios(id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_notificacion_recordatorio FOREIGN KEY (id_recordatorio) REFERENCES recordatorios_agenda(id) ON DELETE CASCADE ON UPDATE CASCADE,
+
+    INDEX idx_notif_usuario_leida (id_usuario, leida),
+    INDEX idx_notif_fecha_creacion (fecha_creacion)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
