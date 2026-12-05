@@ -5,7 +5,6 @@
 DROP DATABASE IF EXISTS vet_manada_woof;
 CREATE DATABASE vet_manada_woof;
 USE vet_manada_woof;
-show tables;
 
 CREATE TABLE IF NOT EXISTS empresa (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -1867,7 +1866,7 @@ CREATE TABLE IF NOT EXISTS respaldo_bd (
     INDEX idx_respaldo_estado (estado),
     INDEX idx_respaldo_fecha_inicio (fecha_inicio),
     INDEX idx_respaldo_modo (modo)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS notificaciones (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -1894,4 +1893,4 @@ CREATE TABLE IF NOT EXISTS notificaciones (
 
     INDEX idx_notif_usuario_leida (id_usuario, leida),
     INDEX idx_notif_fecha_creacion (fecha_creacion)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
