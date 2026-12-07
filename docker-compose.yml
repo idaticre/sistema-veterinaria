@@ -53,6 +53,7 @@ services:
     volumes:
       - backend_uploads:/app/uploads
       - backend_backups:/app/backups
+      - /ruta/en/EC2/gcloud-credentials.json:/app/secrets/gcloud-credentials.json:ro
     networks:
       - vmw-net
 

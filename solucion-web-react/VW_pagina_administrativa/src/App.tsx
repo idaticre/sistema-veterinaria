@@ -53,6 +53,8 @@ import not_found from './pages/administrativas/administracion/No-encontrado/not_
 import Not_found from './pages/administrativas/administracion/No-encontrado/not_found';
 import CajaDiaria from './pages/administrativas/ventas/CajaDiaria';
 import Backups from './pages/administrativas/administracion/Backups/Backups';
+import Privacidad from './pages/informacion/Privacidad';
+import Terminos from './pages/informacion/Terminos';
 
 function App() {
 
@@ -106,6 +108,8 @@ function App() {
         
         {/* Login */}
         <Route path='/administracion/login' element={<Login/>} />
+        <Route path='/privacidad' element={<Privacidad/>} />
+        <Route path='/terminos' element={<Terminos/>} />
 
         <Route path='*' element={<Not_found/>} />
         

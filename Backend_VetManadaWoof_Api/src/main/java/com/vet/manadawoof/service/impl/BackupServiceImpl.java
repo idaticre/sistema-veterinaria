@@ -128,6 +128,7 @@ public class BackupServiceImpl implements BackupService {
                     "--defaults-extra-file=" + archivoCnf.toAbsolutePath(),
                     "--host=" + dbHost,
                     "--single-transaction",
+                    "--no-tablespaces",
                     "--quick",
                     "--routines",
                     "--triggers",
