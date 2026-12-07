@@ -1,0 +1,31 @@
+manadawoof.danex.dev {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy backend:8088
+	}
+
+	handle /archivos/* {
+		reverse_proxy backend:8088
+	}
+
+	handle {
+		reverse_proxy web-comercial:80
+	}
+}
+
+gestion-manadawoof.danex.dev {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy backend:8088
+	}
+
+	handle /archivos/* {
+		reverse_proxy backend:8088
+	}
+
+	handle {
+		reverse_proxy web-admin:80
+	}
+}

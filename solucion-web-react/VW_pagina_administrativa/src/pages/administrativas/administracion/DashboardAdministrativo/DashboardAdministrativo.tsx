@@ -28,7 +28,7 @@ const DashboardAdministrativo: React.FC = () => {
   //  AGREGADO: ESTO ES NECESARIO PARA QUE SE EXPANDA
   const [minimizado, setMinimizado] = useState(false);
 
-  const baseURL = "http://localhost:8088/api";
+  const baseURL = `${(import.meta.env.VITE_API_URL ?? "http://localhost:8088").replace(/\/$/, "")}/api`;
 
   useEffect(() => {
     fetchColaboradores();

@@ -32,7 +32,7 @@ const AsignarRolesPermisos: React.FC = () => {
   const [soyAdminGeneral, setSoyAdminGeneral] = useState(false);
   const [soyAdminGeneral2, setSoyAdminGeneral2] = useState(false);
 
-  const baseURL = "http://localhost:8088/api";
+  const baseURL = `${(import.meta.env.VITE_API_URL ?? "http://localhost:8088").replace(/\/$/, "")}/api`;
 
   useEffect(() => {
     verificarAccesoYCargar();

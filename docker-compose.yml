@@ -1,0 +1,113 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: vmw-mysql
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --log-bin-trust-function-creators=1
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-vet_manada_woof}
+      MYSQL_USER: ${DB_USER:-vetadmin}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      TZ: America/Lima
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - vmw-net
+
+  backend:
+    build:
+      context: ./Backend_VetManadaWoof_Api
+      dockerfile: Dockerfile
+    container_name: vmw-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8088
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-vet_manada_woof}
+      DB_USER: ${DB_USER:-vetadmin}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+      APP_UPLOAD_DIR: /app/uploads/
+      APP_PUBLIC_BASE_URL: ""
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      TZ: America/Lima
+    volumes:
+      - backend_uploads:/app/uploads
+      - backend_backups:/app/backups
+    networks:
+      - vmw-net
+
+  web-comercial:
+    build:
+      context: ./pagina-comercial/VW_pagina_comercial
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ""
+    container_name: vmw-web-comercial
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks:
+      - vmw-net
+
+  web-admin:
+    build:
+      context: ./solucion-web-react/VW_pagina_administrativa
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ""
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+        VITE_GOOGLE_API_KEY: ${VITE_GOOGLE_API_KEY:-}
+    container_name: vmw-web-admin
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks:
+      - vmw-net
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: vmw-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    depends_on:
+      - web-comercial
+      - web-admin
+      - backend
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - vmw-net
+
+volumes:
+  mysql_data:
+  backend_uploads:
+  backend_backups:
+  caddy_data:
+  caddy_config:
+
+networks:
+  vmw-net:
+    driver: bridge

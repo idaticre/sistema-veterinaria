@@ -13,7 +13,8 @@ function Login() {
     e.preventDefault();
 
     try {
-      const response = await fetch("http://localhost:8088/api/auth/login", {
+      const apiBase = (import.meta.env.VITE_API_URL ?? "http://localhost:8088").replace(/\/$/, "");
+      const response = await fetch(`${apiBase}/api/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

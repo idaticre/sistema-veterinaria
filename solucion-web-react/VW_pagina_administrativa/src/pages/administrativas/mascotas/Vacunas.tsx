@@ -16,7 +16,7 @@ function Vacunas() {
   const [id, setId] = useState<number | undefined>(undefined);
 
  useEffect(() => {
-    IST.get("http://localhost:8088/api/especialidades")
+    IST.get("/especialidades")
     .then(res => {
       setEspecialidades(res.data);
     })
@@ -35,7 +35,7 @@ function Vacunas() {
     const especialidad: Especialidad = { id, nombre, activo };
 
     if (id !== undefined) {
-      IST.put("http://localhost:8088/api/especialidades", especialidad)
+      IST.put("/especialidades", especialidad)
         .then(res => {
           setEspecialidades(
             especialidades.map(e => e.id === id ? res.data : e)
@@ -49,7 +49,7 @@ function Vacunas() {
           })
         );
     } else {
-      IST.post("http://localhost:8088/api/especialidades", especialidad)
+      IST.post("/especialidades", especialidad)
         .then(res => {
           setEspecialidades([...especialidades, res.data]);
           limpiarFormulario();
@@ -85,7 +85,7 @@ function Vacunas() {
       return;
     }
 
-    IST.delete(`http://localhost:8088/api/especialidades/${id}`)
+    IST.delete(`/especialidades/${id}`)
       .then(() => {
         setEspecialidades(especialidades.filter(e => e.id !== id));
       })

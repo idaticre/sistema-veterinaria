@@ -1,0 +1,6 @@
+target/
+.idea/
+*.log
+hs_err_*
+replay_*
+.git/

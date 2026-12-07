@@ -1,3 +1,4 @@
 solucion-web/src/main/resources/application.properties
 /backups/
 scripts/backup/.my.cnf
+.env

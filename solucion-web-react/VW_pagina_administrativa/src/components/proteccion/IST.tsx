@@ -1,8 +1,9 @@
 import axios from "axios";
 
+const API_BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:8088").replace(/\/$/, "");
+
 const IST = axios.create({
-  // Usando el backend en la nube de Rende baseURL: "https://sistema-veterinaria.onrender.com/api",
-  baseURL: "http://localhost:8088/api",
+  baseURL: `${API_BASE}/api`,
 });
 
 IST.interceptors.request.use((config) => {

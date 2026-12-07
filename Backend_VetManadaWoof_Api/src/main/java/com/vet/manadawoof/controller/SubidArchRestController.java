@@ -1,5 +1,6 @@
 package com.vet.manadawoof.controller;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -14,9 +15,23 @@ import java.util.List;
 @RequestMapping("/api/archivos")
 public class SubidArchRestController {
 
-    private static final String BASE = "C:/Users/edgar/Desktop/archivos/"; // cambiar según conveniencia
-    private static final String MULTIMEDIA = BASE + "multimedia/";
-    private static final String DOCUMENTOS = BASE + "documentos/";
+    @Value("${app.upload.dir:C:/Users/edgar/Desktop/archivos/}")
+    private String uploadDir;
+
+    @Value("${app.public-base-url:http://localhost:8088}")
+    private String publicBaseUrl;
+
+    private String getBaseDir() {
+        return uploadDir.endsWith("/") || uploadDir.endsWith("\\") ? uploadDir : uploadDir + "/";
+    }
+
+    private String getMultimediaDir() {
+        return getBaseDir() + "multimedia/";
+    }
+
+    private String getDocumentosDir() {
+        return getBaseDir() + "documentos/";
+    }
 
     // Ruta final: POST /api/archivos/subir
     @PostMapping("/subir")
@@ -53,7 +68,7 @@ public class SubidArchRestController {
             boolean esMultimedia = contentType != null &&
                     (contentType.startsWith("image/") || contentType.startsWith("video/"));
 
-            String folder = esMultimedia ? MULTIMEDIA : DOCUMENTOS;
+            String folder = esMultimedia ? getMultimediaDir() : getDocumentosDir();
 
             // Crear carpeta
             File directory = new File(folder);
@@ -74,8 +89,8 @@ public class SubidArchRestController {
             File destino = new File(folder + nombreFinal);
             file.transferTo(destino); // sobrescribe si existe
 
-            // URL pública (asegúrate de que el puerto 8088 coincida con tu configuración de recursos estáticos)
-            String publicUrl = "http://localhost:8088/archivos/" + (esMultimedia ? "multimedia/" : "documentos/") + nombreFinal;
+            String normalizedBase = publicBaseUrl != null ? publicBaseUrl.replaceAll("/$", "") : "";
+            String publicUrl = normalizedBase + "/archivos/" + (esMultimedia ? "multimedia/" : "documentos/") + nombreFinal;
 
             return ResponseEntity.ok(publicUrl);
 
@@ -95,9 +110,9 @@ public class SubidArchRestController {
             // Detectar carpeta según extensión
             String folder;
             if (nombreArchivo.matches(".*\\.(jpg|jpeg|png|mp4)$")) {
-                folder = MULTIMEDIA;
+                folder = getMultimediaDir();
             } else {
-                folder = DOCUMENTOS;
+                folder = getDocumentosDir();
             }
 
             File archivo = new File(folder + nombreArchivo);
