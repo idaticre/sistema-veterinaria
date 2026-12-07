@@ -32,6 +32,8 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+    ports:
+      - "127.0.0.1:8088:8088"
     environment:
       SPRING_PROFILES_ACTIVE: prod
       SERVER_PORT: 8088
@@ -64,6 +66,8 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    ports:
+      - "127.0.0.1:8081:80"
     networks:
       - vmw-net
 
@@ -79,25 +83,8 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
-    networks:
-      - vmw-net
-
-  caddy:
-    image: caddy:2-alpine
-    container_name: vmw-caddy
-    restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    depends_on:
-      - web-comercial
-      - web-admin
-      - backend
-    volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
+      - "127.0.0.1:8082:80"
     networks:
       - vmw-net
 
@@ -105,8 +92,6 @@ volumes:
   mysql_data:
   backend_uploads:
   backend_backups:
-  caddy_data:
-  caddy_config:
 
 networks:
   vmw-net:
