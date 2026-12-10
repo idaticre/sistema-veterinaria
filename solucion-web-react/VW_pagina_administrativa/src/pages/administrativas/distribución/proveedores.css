@@ -135,39 +135,54 @@
 }
 
 /* ── Botones en tabla ─────────────────────────────────── */
-.acciones-tabla {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+.tabla-proveedores td.celda-acciones {
+  white-space: nowrap;
 }
 
-.btn-tabla {
+.tabla-proveedores .acciones-tabla {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tabla-proveedores .acciones-tabla .btn-tabla {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
   padding: 4px 10px;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 4px;
   font-size: 0.78rem;
   font-weight: 500;
+  line-height: 1.4;
   cursor: pointer;
+  box-shadow: none;
   transition: opacity 0.15s;
 }
 
-.btn-tabla:hover { opacity: 0.82; }
+.tabla-proveedores .acciones-tabla .btn-tabla:hover {
+  opacity: 0.82;
+  filter: none;
+}
 
-.btn-ver {
+.tabla-proveedores .acciones-tabla .btn-ver {
   background-color: var(--naranja-claro);
   color: var(--naranja);
-  border: 1px solid var(--naranja);
+  border-color: var(--naranja);
 }
 
-.btn-editar {
+.tabla-proveedores .acciones-tabla .btn-editar {
   background-color: var(--naranja);
   color: white;
+  border-color: var(--naranja);
 }
 
-.btn-eliminar {
+.tabla-proveedores .acciones-tabla .btn-eliminar {
   background-color: #fdecea;
   color: #c62828;
-  border: 1px solid #c62828;
+  border-color: #c62828;
 }
 
 /* ── Modal overlay ────────────────────────────────────── */

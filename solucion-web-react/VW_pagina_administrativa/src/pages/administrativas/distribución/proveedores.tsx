@@ -232,10 +232,12 @@ function Proveedores() {
                                                 {p.activo ? "Activo" : "Inactivo"}
                                             </span>
                                         </td>
-                                        <td className="acciones-tabla">
-                                            <button className="btn-tabla btn-ver"      onClick={() => abrirVer(p)}>Ver</button>
-                                            <button className="btn-tabla btn-editar"   onClick={() => abrirEditar(p)}>Editar</button>
-                                            <button className="btn-tabla btn-eliminar" onClick={() => eliminarProveedor(p)}>Desactivar</button>
+                                        <td className="celda-acciones">
+                                            <div className="acciones-tabla">
+                                                <button className="btn-tabla btn-ver"      onClick={() => abrirVer(p)}>Ver</button>
+                                                <button className="btn-tabla btn-editar"   onClick={() => abrirEditar(p)}>Editar</button>
+                                                <button className="btn-tabla btn-eliminar" onClick={() => eliminarProveedor(p)}>Desactivar</button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}

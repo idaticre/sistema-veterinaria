@@ -236,41 +236,63 @@
 }
 
 /* ── Botones en tarjeta ───────────────────────────────── */
-.tarjeta-acciones {
+/* ── Botones en tarjeta ───────────────────────────────── */
+.tarjeta-producto .tarjeta-acciones {
   display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   gap: 6px;
   padding: 8px 10px;
   border-top: 1px solid var(--naranja-claro);
+  box-sizing: border-box;
+  width: 100%;
 }
 
-.btn-tarjeta {
-  flex: 1;
-  padding: 5px 0;
-  border: none;
+.tarjeta-producto .tarjeta-acciones .btn-tarjeta {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 3px;
+  border: 1px solid transparent;
   border-radius: 4px;
-  font-size: 0.75rem;
+  font-family: inherit;
+  font-size: 0.72rem;
   font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
   cursor: pointer;
-  transition: opacity 0.15s;
+  box-shadow: none;
 }
 
-.btn-tarjeta:hover { opacity: 0.82; }
-
-.btn-ver {
-  background-color: var(--naranja-claro);
-  color: var(--naranja);
-  border: 1px solid var(--naranja);
-}
-
-.btn-editar {
-  background-color: var(--naranja);
-  color: white;
-}
-
-.btn-eliminar {
+/* Botón Desactivar con mayor espacio */
+.tarjeta-producto .tarjeta-acciones .btn-eliminar {
+  flex: 1.5 1 0;
   background-color: #fdecea;
   color: #c62828;
-  border: 1px solid #c62828;
+  border-color: #c62828;
+}
+
+.tarjeta-producto .tarjeta-acciones .btn-tarjeta:hover {
+  opacity: 0.82;
+  filter: none;
+}
+
+.tarjeta-producto .tarjeta-acciones .btn-ver {
+  background-color: var(--naranja-claro);
+  color: var(--naranja);
+  border-color: var(--naranja);
+}
+
+.tarjeta-producto .tarjeta-acciones .btn-editar {
+  background-color: var(--naranja);
+  color: white;
+  border-color: var(--naranja);
+}
+
+.tarjeta-producto .tarjeta-acciones .btn-eliminar {
+  background-color: #fdecea;
+  color: #c62828;
+  border-color: #c62828;
 }
 
 /* ── Modal overlay ────────────────────────────────────── */
