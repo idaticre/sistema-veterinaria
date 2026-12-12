@@ -4,6 +4,8 @@ import "./EditarCita.css";
 import IST from "../../../../components/proteccion/IST";
 import { useLocation } from "react-router-dom";
 import Swal from "sweetalert2";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 // 🚨 Nuevas Constantes y Declaraciones de Google Calendar
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const API_KEY = import.meta.env.VITE_GOOGLE_API_KEY;
@@ -1562,6 +1564,113 @@ const eliminarServicio = (index: number) => {
   );
 };
 
+const exportarCitasPdf = () => {
+  const citas = [...eventosFiltrados].sort((a, b) =>
+    `${a.fecha}T${a.hora}`.localeCompare(`${b.fecha}T${b.hora}`),
+  );
+  const documento = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const fechaLegible = (fecha: string) => {
+    const [anio, mes, dia] = fecha.split("-");
+    return anio && mes && dia ? `${dia}/${mes}/${anio}` : fecha;
+  };
+  const estadoFiltro =
+    filtroEstadoId === 0
+      ? "Todos (excepto finalizados)"
+      : filtroEstadoId === -1
+        ? "Mostrar Todos"
+        : estadosAgenda.find((estado) => estado.id === filtroEstadoId)?.nombre || "Estado seleccionado";
+  const fechaFiltro = filtroFecha ? fechaLegible(filtroFecha) : "Todas las fechas";
+  const nombresEstado = new Map(estadosAgenda.map((estado) => [estado.id, estado.nombre]));
+  const resumenEstados = estadosAgenda.map((estado) => [
+    estado.nombre,
+    String(citas.filter((cita) => cita.idEstado === estado.id).length),
+  ]);
+  const idsEstadoConocidos = new Set(estadosAgenda.map((estado) => estado.id));
+  const citasSinEstadoCatalogado = citas.filter((cita) => !idsEstadoConocidos.has(cita.idEstado));
+  if (citasSinEstadoCatalogado.length > 0) {
+    resumenEstados.push(["Sin estado catalogado", String(citasSinEstadoCatalogado.length)]);
+  }
+
+  documento.setFont("helvetica", "bold");
+  documento.setFontSize(17);
+  documento.text("VETERINARIA MANADA WOOF", 14, 16);
+  documento.setFontSize(14);
+  documento.text("Reporte de citas", 14, 25);
+  documento.setFont("helvetica", "normal");
+  documento.setFontSize(9);
+  documento.text(`Fecha: ${fechaFiltro}`, 14, 33);
+  documento.text(`Estado: ${estadoFiltro}`, 14, 39);
+  documento.text(`Búsqueda: ${busqueda.trim() || "Sin búsqueda"}`, 14, 45);
+
+  autoTable(documento, {
+    startY: 51,
+    head: [["Resumen según los filtros aplicados", "Cantidad"]],
+    body: [["Total de citas", String(citas.length)], ...resumenEstados],
+    theme: "grid",
+    headStyles: { fillColor: [23, 59, 97], textColor: 255 },
+    styles: { fontSize: 9, cellPadding: 2 },
+    margin: { left: 14, right: 14 },
+    tableWidth: 95,
+  });
+
+  const inicioDetalle = ((documento as any).lastAutoTable?.finalY || 51) + 8;
+  const detalleCitas = citas.length > 0
+    ? citas.map((cita) => {
+        const detalles = getDetallesMascotaCliente(
+          cita,
+          clientes,
+          mascotas,
+          estadosAgenda,
+          colaboradores,
+        );
+        return [
+          fechaLegible(cita.fecha),
+          cita.hora?.slice(0, 5) || "—",
+          cita.codigo || `#${cita.id}`,
+          detalles.clienteNombre,
+          detalles.dni,
+          detalles.mascotaNombre,
+          nombresEstado.get(cita.idEstado) || "N/A",
+          `${Number(cita.duracionEstimadaMin || 0)} min`,
+          `S/ ${Number(cita.totalCita || 0).toFixed(2)}`,
+          `S/ ${Number(cita.abonoInicial || 0).toFixed(2)}`,
+        ];
+      })
+    : [["—", "—", "—", "No hay citas con los filtros seleccionados", "—", "—", "—", "—", "—", "—"]];
+
+  autoTable(documento, {
+    startY: inicioDetalle,
+    head: [["Fecha", "Hora", "Código", "Cliente", "Documento", "Mascota", "Estado", "Duración", "Total", "Abono"]],
+    body: detalleCitas,
+    theme: "grid",
+    headStyles: { fillColor: [23, 59, 97], textColor: 255, fontSize: 8 },
+    styles: { fontSize: 8, cellPadding: 2, overflow: "linebreak" },
+    columnStyles: {
+      0: { cellWidth: 21 },
+      1: { cellWidth: 15 },
+      2: { cellWidth: 23 },
+      3: { cellWidth: 39 },
+      4: { cellWidth: 24 },
+      5: { cellWidth: 31 },
+      6: { cellWidth: 27 },
+      7: { cellWidth: 20 },
+      8: { cellWidth: 23 },
+      9: { cellWidth: 23 },
+    },
+    margin: { left: 14, right: 14, bottom: 15 },
+  });
+
+  const totalPaginas = documento.getNumberOfPages();
+  for (let pagina = 1; pagina <= totalPaginas; pagina += 1) {
+    documento.setPage(pagina);
+    documento.setFontSize(8);
+    documento.text(`Página ${pagina} de ${totalPaginas}`, 283, 202, { align: "right" });
+  }
+
+  const fechaNombre = filtroFecha || "todas-las-fechas";
+  documento.save(`reporte-citas-${fechaNombre}.pdf`);
+};
+
   // ================== RENDER ==================
   return (
     <div id="editarita">
@@ -1665,6 +1774,15 @@ const eliminarServicio = (index: number) => {
                     ))}
                   </select>
                 </div>
+
+                <button
+                  className="btn-exportar-pdf"
+                  type="button"
+                  onClick={exportarCitasPdf}
+                  title="Exporta las citas visibles con los filtros actuales"
+                >
+                  Exportar PDF
+                </button>
               </div>
 
               {eventosFiltrados.length === 0 ? (

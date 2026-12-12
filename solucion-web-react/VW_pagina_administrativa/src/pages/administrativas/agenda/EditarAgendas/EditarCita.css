@@ -147,6 +147,29 @@
   border-color: #667eea;
 }
 
+.btn-exportar-pdf {
+  border: none;
+  border-radius: 8px;
+  padding: 10px 16px;
+  background: #b45309;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.btn-exportar-pdf:hover {
+  background: #92400e;
+  transform: translateY(-1px);
+}
+
+.btn-exportar-pdf:focus-visible {
+  outline: 3px solid rgba(180, 83, 9, 0.3);
+  outline-offset: 2px;
+}
+
 .btn-limpiar {
   background: #ff4757;
   color: white;
@@ -638,6 +661,10 @@
 
   .btn-cerrar-sesion {
     margin-left: 0;
+    width: 100%;
+  }
+
+  .btn-exportar-pdf {
     width: 100%;
   }
 
